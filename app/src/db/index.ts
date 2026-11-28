@@ -44,8 +44,7 @@ export function resolveDbConfig(): { url: string; authToken?: string; isRemote: 
   };
 }
 
-function createVercelTmpClient(): Client {
-  const client = createClient({ url: "file:/tmp/forge.db" });
+function wrapClientWithAutoSchema(client: Client, isRemote: boolean): Client {
   const rawExecute = client.execute.bind(client);
   const rawBatch = client.batch.bind(client);
   const rawExecuteMultiple = client.executeMultiple.bind(client);
@@ -54,7 +53,9 @@ function createVercelTmpClient(): Client {
   const ensureSchema = () => {
     if (!initPromise) {
       initPromise = (async () => {
-        await rawExecuteMultiple("PRAGMA busy_timeout = 8000;\nPRAGMA journal_mode = WAL;\nPRAGMA foreign_keys = ON;");
+        if (!isRemote) {
+          await rawExecuteMultiple("PRAGMA busy_timeout = 8000;\nPRAGMA journal_mode = WAL;\nPRAGMA foreign_keys = ON;");
+        }
         const check = await rawExecute("SELECT name FROM sqlite_master WHERE type='table' AND name='users'");
         if (check.rows.length > 0) return;
 
@@ -108,13 +109,16 @@ function getClient(): Client {
   // On Vercel without a remote DB, initialize /tmp/forge.db from Drizzle SQL
   // on first query (data resets on cold start). Set TURSO_DATABASE_URL for persistence.
   if (process.env.VERCEL && !process.env.TURSO_DATABASE_URL?.trim() && !process.env.FORGE_DATABASE_URL?.trim()) {
-    return createVercelTmpClient();
+    return wrapClientWithAutoSchema(createClient({ url: "file:/tmp/forge.db" }), false);
   }
   const cfg = resolveDbConfig();
   const client = createClient({
     url: cfg.url,
     authToken: cfg.authToken,
   });
+  if (cfg.isRemote) {
+    return wrapClientWithAutoSchema(client, true);
+  }
   if (!cfg.isRemote) {
     void client.executeMultiple("PRAGMA busy_timeout = 8000;\nPRAGMA journal_mode = WAL;\nPRAGMA foreign_keys = ON;").catch(() => {});
   }
