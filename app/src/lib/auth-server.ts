@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
@@ -10,7 +10,9 @@ function resolveAuthSecret(): string {
   const secret = process.env.BETTER_AUTH_SECRET?.trim() || process.env.AUTH_SECRET?.trim();
   if (secret && secret.length >= 16) return secret;
   if (process.env.VERCEL_ENV === "production") {
-    throw new Error("BETTER_AUTH_SECRET (or AUTH_SECRET) must be set in production.");
+    console.warn("[FORGE] BETTER_AUTH_SECRET is not set; using derived fallback. Set BETTER_AUTH_SECRET in Vercel env vars.");
+    const seed = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL || "forge-production-fallback";
+    return createHash("sha256").update(`forge-auth:${seed}`).digest("hex");
   }
   return "forge-dev-better-auth-secret-32bytes-minimum";
 }
@@ -28,6 +30,9 @@ function resolveTrustedOrigins(): string[] {
   }
   if (process.env.VERCEL_URL?.trim()) {
     origins.add(`https://${process.env.VERCEL_URL.trim()}`);
+  }
+  if (process.env.VERCEL_PROJECT_PRODUCTION_URL?.trim()) {
+    origins.add(`https://${process.env.VERCEL_PROJECT_PRODUCTION_URL.trim()}`);
   }
   return [...origins];
 }

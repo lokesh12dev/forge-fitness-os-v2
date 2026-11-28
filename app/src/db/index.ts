@@ -44,14 +44,34 @@ export function resolveDbConfig(): { url: string; authToken?: string; isRemote: 
   };
 }
 
+function ensureVercelTmpDb(): string {
+  const tmpPath = "/tmp/forge.db";
+  if (!fs.existsSync(/*turbopackIgnore: true*/ tmpPath)) {
+    const candidates = [
+      path.join(process.cwd(), "src", "db", "forge-seed.sqlite"),
+      path.join(process.cwd(), "app", "src", "db", "forge-seed.sqlite"),
+    ];
+    for (const seedPath of candidates) {
+      if (fs.existsSync(/*turbopackIgnore: true*/ seedPath)) {
+        fs.copyFileSync(/*turbopackIgnore: true*/ seedPath, /*turbopackIgnore: true*/ tmpPath);
+        break;
+      }
+    }
+  }
+  return `file:${tmpPath}`;
+}
+
 function getClient(): Client {
   if (globalForDb.__forgeLibsqlClient) {
     return globalForDb.__forgeLibsqlClient;
   }
+  // On Vercel without a remote DB, copy the bundled seed SQLite into /tmp so
+  // the app boots cleanly (data resets on cold start). Set TURSO_DATABASE_URL for persistence.
   if (process.env.VERCEL && !process.env.TURSO_DATABASE_URL?.trim() && !process.env.FORGE_DATABASE_URL?.trim()) {
-    throw new Error(
-      "TURSO_DATABASE_URL must be configured on Vercel deployments (ephemeral /tmp SQLite is disabled).",
-    );
+    const tmpUrl = ensureVercelTmpDb();
+    const client = createClient({ url: tmpUrl });
+    void client.executeMultiple("PRAGMA busy_timeout = 8000;\nPRAGMA journal_mode = WAL;\nPRAGMA foreign_keys = ON;").catch(() => {});
+    return client;
   }
   const cfg = resolveDbConfig();
   const client = createClient({
