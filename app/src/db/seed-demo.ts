@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { db, schema } from "./index";
+import { EXERCISES } from "./exercise-data";
 import { DEFAULT_PLAN_STATE } from "../lib/plan-store";
 
 const DAY = 86_400_000;
@@ -16,6 +17,62 @@ const at = (base: Date, daysAgo: number, hour = 18, minute = 30) => {
 export async function seedIsolatedDemoUser(userId: string) {
   const now = new Date();
   const prefix = `demo_${randomUUID().slice(0, 8)}`;
+
+  // Ensure base exercises and default routine exist on fresh/ephemeral DBs
+  const existingEx = await db.select({ id: schema.exercises.id }).from(schema.exercises).limit(1);
+  if (existingEx.length === 0) {
+    await db
+      .insert(schema.exercises)
+      .values(
+        EXERCISES.map((ex) => ({
+          id: `ex-${ex.slug}`,
+          slug: ex.slug,
+          name: ex.name,
+          primaryMuscle: ex.primary,
+          secondaryMuscles: ex.secondary,
+          equipment: ex.equipment,
+          category: ex.category,
+          pattern: ex.pattern,
+          unilateral: Boolean(ex.unilateral),
+          difficulty: ex.difficulty ?? "intermediate",
+          instructions: ex.instructions,
+          cues: ex.cues,
+          popularity: ex.popularity,
+        })),
+      )
+      .onConflictDoNothing();
+  }
+
+  await db
+    .insert(schema.routines)
+    .values({
+      id: "rt-hypertrophy-forge",
+      name: "Hypertrophy Forge",
+      subtitle: "5-day Push / Pull / Legs",
+      description: "A high-frequency PPL built around progressive overload and auto-regulated top sets.",
+      goal: "hypertrophy",
+      level: "intermediate",
+      daysPerWeek: 5,
+      weeks: 8,
+      accent: "#0A84FF",
+      isPublic: true,
+      enrolled: false,
+      rating: 4.9,
+      members: 48210,
+      createdAt: now,
+    })
+    .onConflictDoNothing();
+
+  await db
+    .insert(schema.routineDays)
+    .values({
+      id: "rt-hypertrophy-forge-d1",
+      routineId: "rt-hypertrophy-forge",
+      dayIndex: 0,
+      name: "Push A · Chest Bias",
+      focus: "Chest · Shoulders · Triceps",
+    })
+    .onConflictDoNothing();
 
   await db
     .insert(schema.macroTargets)

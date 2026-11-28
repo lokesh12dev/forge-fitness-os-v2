@@ -20,7 +20,7 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   devIndicators: false,
   outputFileTracingIncludes: {
-    "/**": ["./src/db/forge-seed.sqlite"],
+    "/**": ["./drizzle/**/*"],
   },
   experimental: {
     optimizePackageImports: ["lucide-react"],

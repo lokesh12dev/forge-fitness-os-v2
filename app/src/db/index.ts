@@ -44,34 +44,71 @@ export function resolveDbConfig(): { url: string; authToken?: string; isRemote: 
   };
 }
 
-function ensureVercelTmpDb(): string {
-  const tmpPath = "/tmp/forge.db";
-  if (!fs.existsSync(/*turbopackIgnore: true*/ tmpPath)) {
-    const candidates = [
-      path.join(process.cwd(), "src", "db", "forge-seed.sqlite"),
-      path.join(process.cwd(), "app", "src", "db", "forge-seed.sqlite"),
-    ];
-    for (const seedPath of candidates) {
-      if (fs.existsSync(/*turbopackIgnore: true*/ seedPath)) {
-        fs.copyFileSync(/*turbopackIgnore: true*/ seedPath, /*turbopackIgnore: true*/ tmpPath);
-        break;
-      }
+function createVercelTmpClient(): Client {
+  const client = createClient({ url: "file:/tmp/forge.db" });
+  const rawExecute = client.execute.bind(client);
+  const rawBatch = client.batch.bind(client);
+  const rawExecuteMultiple = client.executeMultiple.bind(client);
+
+  let initPromise: Promise<void> | null = null;
+  const ensureSchema = () => {
+    if (!initPromise) {
+      initPromise = (async () => {
+        await rawExecuteMultiple("PRAGMA busy_timeout = 8000;\nPRAGMA journal_mode = WAL;\nPRAGMA foreign_keys = ON;");
+        const check = await rawExecute("SELECT name FROM sqlite_master WHERE type='table' AND name='users'");
+        if (check.rows.length > 0) return;
+
+        const candidates = [
+          path.join(process.cwd(), "drizzle", "0000_absent_devos.sql"),
+          path.join(process.cwd(), "app", "drizzle", "0000_absent_devos.sql"),
+        ];
+        for (const sqlPath of candidates) {
+          if (fs.existsSync(/*turbopackIgnore: true*/ sqlPath)) {
+            const sql = fs.readFileSync(/*turbopackIgnore: true*/ sqlPath, "utf8");
+            const statements = sql
+              .split("--> statement-breakpoint")
+              .map((s) => s.trim())
+              .filter(Boolean);
+            for (const stmt of statements) {
+              await rawExecute(stmt);
+            }
+            break;
+          }
+        }
+      })().catch((err) => {
+        initPromise = null;
+        throw err;
+      });
     }
-  }
-  return `file:${tmpPath}`;
+    return initPromise;
+  };
+
+  client.execute = (async (...args: Parameters<Client["execute"]>) => {
+    await ensureSchema();
+    return rawExecute(...args);
+  }) as Client["execute"];
+
+  client.batch = (async (...args: Parameters<Client["batch"]>) => {
+    await ensureSchema();
+    return rawBatch(...args);
+  }) as Client["batch"];
+
+  client.executeMultiple = (async (...args: Parameters<Client["executeMultiple"]>) => {
+    await ensureSchema();
+    return rawExecuteMultiple(...args);
+  }) as Client["executeMultiple"];
+
+  return client;
 }
 
 function getClient(): Client {
   if (globalForDb.__forgeLibsqlClient) {
     return globalForDb.__forgeLibsqlClient;
   }
-  // On Vercel without a remote DB, copy the bundled seed SQLite into /tmp so
-  // the app boots cleanly (data resets on cold start). Set TURSO_DATABASE_URL for persistence.
+  // On Vercel without a remote DB, initialize /tmp/forge.db from Drizzle SQL
+  // on first query (data resets on cold start). Set TURSO_DATABASE_URL for persistence.
   if (process.env.VERCEL && !process.env.TURSO_DATABASE_URL?.trim() && !process.env.FORGE_DATABASE_URL?.trim()) {
-    const tmpUrl = ensureVercelTmpDb();
-    const client = createClient({ url: tmpUrl });
-    void client.executeMultiple("PRAGMA busy_timeout = 8000;\nPRAGMA journal_mode = WAL;\nPRAGMA foreign_keys = ON;").catch(() => {});
-    return client;
+    return createVercelTmpClient();
   }
   const cfg = resolveDbConfig();
   const client = createClient({
