@@ -4,6 +4,7 @@ import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
 import { authSchema, db, schema } from "@/db";
+import { ensureBaseCatalogSeeded } from "@/db/seed-demo";
 import { DEFAULT_PLAN_STATE } from "@/lib/plan-store";
 
 function resolveAuthSecret(): string {
@@ -118,6 +119,7 @@ export const auth = betterAuth({
           };
         },
         after: async (user) => {
+          await ensureBaseCatalogSeeded();
           await db
             .insert(schema.macroTargets)
             .values({

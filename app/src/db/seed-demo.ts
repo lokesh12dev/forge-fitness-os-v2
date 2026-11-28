@@ -14,11 +14,8 @@ const at = (base: Date, daysAgo: number, hour = 18, minute = 30) => {
   return d;
 };
 
-export async function seedIsolatedDemoUser(userId: string) {
+export async function ensureBaseCatalogSeeded() {
   const now = new Date();
-  const prefix = `demo_${randomUUID().slice(0, 8)}`;
-
-  // Ensure base exercises and default routine exist on fresh/ephemeral DBs
   const existingEx = await db.select({ id: schema.exercises.id }).from(schema.exercises).limit(1);
   if (existingEx.length === 0) {
     await db
@@ -73,6 +70,13 @@ export async function seedIsolatedDemoUser(userId: string) {
       focus: "Chest · Shoulders · Triceps",
     })
     .onConflictDoNothing();
+}
+
+export async function seedIsolatedDemoUser(userId: string) {
+  const now = new Date();
+  const prefix = `demo_${randomUUID().slice(0, 8)}`;
+
+  await ensureBaseCatalogSeeded();
 
   await db
     .insert(schema.macroTargets)
