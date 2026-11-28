@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { Camera, Dumbbell, Pause, Play } from "lucide-react";
+import { getExerciseMediaUrls } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 
 export function ExerciseMotionDemo({
@@ -53,8 +54,7 @@ export function ExerciseMotionDemo({
     }
   }, [playing, openGymId]);
 
-  const clipSrc = openGymId ? `/library-media/clip/${openGymId}.mp4` : null;
-  const stillSrc = openGymId ? `/library-media/still/${openGymId}.webp` : null;
+  const { clipUrl: clipSrc, stillUrl: stillSrc } = getExerciseMediaUrls(openGymId);
 
   // User-uploaded custom photo/video override
   if (customMedia && showingOwn) {
@@ -62,7 +62,7 @@ export function ExerciseMotionDemo({
       <div
         className={cn(
           "relative overflow-hidden border border-black/15 bg-black",
-          size === "lg" ? "h-[280px] w-full rounded-2xl sm:h-[320px]" : "size-12 shrink-0 rounded-xl",
+          size === "lg" ? "h-[240px] w-full rounded-2xl p-2 sm:h-[280px]" : "size-12 shrink-0 rounded-xl",
           className,
         )}
       >
@@ -166,9 +166,9 @@ export function ExerciseMotionDemo({
           : undefined
       }
       className={cn(
-        "relative h-[280px] w-full select-none overflow-hidden rounded-2xl bg-white sm:h-[320px]",
+        "relative flex h-[240px] w-full items-center justify-center select-none overflow-hidden rounded-[var(--radius-card)] bg-white sm:h-[280px]",
         interactive && "cursor-pointer",
-        !showVideo && !showStill && "border border-white/10 bg-panel-2",
+        !showVideo && !showStill && "bg-surface-raised",
         className,
       )}
     >
@@ -176,6 +176,7 @@ export function ExerciseMotionDemo({
         <video
           ref={videoRef}
           src={clipSrc}
+          poster={stillSrc && !stillFailed ? stillSrc : undefined}
           autoPlay
           muted
           loop

@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import { LabeledTrendChart, MacroBar, Ring } from "@/components/charts";
 import { Card, CardHeader } from "@/components/page-header";
-import { Badge, Button, ProgressBar } from "@/components/ui";
+import { Badge, Button, ProgressBar } from "@/components/legacy-ui";
 import {
   DEMO_AVATAR,
   MEAL_PATTERNS,

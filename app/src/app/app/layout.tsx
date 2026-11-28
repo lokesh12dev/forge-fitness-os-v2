@@ -7,6 +7,7 @@ import { AppShell } from "@/components/app-shell";
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
   if (!user) redirect("/login");
+
   const [activeWorkout] = await db
     .select({ id: schema.workouts.id, name: schema.workouts.name, startedAt: schema.workouts.startedAt })
     .from(schema.workouts)
@@ -19,11 +20,11 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         id: user.id,
         name: user.name,
         initials: user.initials,
-        accent: user.accent,
-        level: user.level,
         streak: user.streak,
-        xp: user.xp,
-        goal: user.goal,
+        themePref: (user.themePref as "system" | "light" | "dark") || "system",
+        textScale: (user.textScale as "default" | "large") || "default",
+        reduceMotion: Boolean(user.reduceMotion),
+        hapticsEnabled: Boolean(user.hapticsEnabled),
       }}
       activeWorkout={
         activeWorkout

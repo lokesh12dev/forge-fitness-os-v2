@@ -698,7 +698,7 @@ export function MemberProfileClient(props: {
                   <div className="text-right space-y-1">
                     <p className="font-mono text-[12px] font-bold text-[#2B4BCC]">{pa.syncToken}</p>
                     <a
-                      href={`/api/v1/member-app-sync?syncToken=${encodeURIComponent(pa.syncToken)}`}
+                      href={`/crm/api/v1/member-app-sync?syncToken=${encodeURIComponent(pa.syncToken)}`}
                       target="_blank"
                       rel="noreferrer"
                       className="inline-block border border-[var(--border-ink)] bg-[#FFFFFF] text-[#151515] px-2.5 py-1 text-[12px] font-bold uppercase hover:bg-[#EBC95B]"

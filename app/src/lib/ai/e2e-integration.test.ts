@@ -58,7 +58,7 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
   it("POST /api/ai/coach streams meta, delta, plan, usage, and done SSE events and supports Idempotency-Key", async () => {
     const t0 = Date.now();
     const idem = `e2e-idem-${Date.now()}`;
-    const req1 = new Request("http://localhost:3000/api/ai/coach", {
+    const req1 = new Request("https://forge.test/api/ai/coach", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Idempotency-Key": idem },
       body: JSON.stringify({
@@ -79,7 +79,7 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
     expect(elapsedMs).toBeLessThan(10000);
 
     // Duplicate Idempotency-Key returns deduped stream
-    const req2 = new Request("http://localhost:3000/api/ai/coach", {
+    const req2 = new Request("https://forge.test/api/ai/coach", {
       method: "POST",
       headers: { "Content-Type": "application/json", "Idempotency-Key": idem },
       body: JSON.stringify({
@@ -91,13 +91,13 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
     const text2 = await res2.text();
     expect(text2).toContain('"deduped":true');
 
-    const listRes = await getCoach(new Request("http://localhost:3000/api/ai/coach?module=nutrition"));
+    const listRes = await getCoach(new Request("https://forge.test/api/ai/coach?module=nutrition"));
     expect(listRes.status).toBe(200);
   });
 
   it("POST /api/ai/plans blocks hallucinated exercise IDs with 422 semantic error and supports GET versions", async () => {
     const badRes = await postPlans(
-      new Request("http://localhost:3000/api/ai/plans", {
+      new Request("https://forge.test/api/ai/plans", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -139,13 +139,13 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
     expect(badBody.ok).toBe(false);
     expect(badBody.error).toContain("EX_UNKNOWN");
 
-    const plansRes = await getPlans(new Request("http://localhost:3000/api/ai/plans"));
+    const plansRes = await getPlans(new Request("https://forge.test/api/ai/plans"));
     expect(plansRes.status).toBe(200);
   });
 
   it("enforces User A vs User B isolation (404) on /api/ai/memory and /api/ai/sync with 24h dedupe", async () => {
     const memRes = await postMemory(
-      new Request("http://localhost:3000/api/ai/memory", {
+      new Request("https://forge.test/api/ai/memory", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -162,7 +162,7 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
     // User B cannot delete User A's memory -> 404
     mockUserRef.current = { ...mockUserRef.current, id: "u-isolated-other-user" };
     const userBDelete = await deleteMemory(
-      new Request(`http://localhost:3000/api/ai/memory?id=${encodeURIComponent(memBody.memory.id)}`, {
+      new Request(`https://forge.test/api/ai/memory?id=${encodeURIComponent(memBody.memory.id)}`, {
         method: "DELETE",
       }),
     );
@@ -171,7 +171,7 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
     // Owner (User A) deletes cleanly -> 200
     mockUserRef.current = { ...mockUserRef.current, id: "u-alex" };
     const delRes = await deleteMemory(
-      new Request(`http://localhost:3000/api/ai/memory?id=${encodeURIComponent(memBody.memory.id)}`, {
+      new Request(`https://forge.test/api/ai/memory?id=${encodeURIComponent(memBody.memory.id)}`, {
         method: "DELETE",
       }),
     );
@@ -179,7 +179,7 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
 
     // Sync V2 generate + 24h dedupe + User B 404 isolation
     const s1 = await postSync(
-      new Request("http://localhost:3000/api/ai/sync", {
+      new Request("https://forge.test/api/ai/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "generate", scenario: "equipment_change", newEquipment: ["dumbbell", "bodyweight"] }),
@@ -189,7 +189,7 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
     const s1Json = (await s1.json()) as { createdCount: number; proposals: Array<{ id: string }> };
 
     const s2 = await postSync(
-      new Request("http://localhost:3000/api/ai/sync", {
+      new Request("https://forge.test/api/ai/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ action: "generate", scenario: "equipment_change", newEquipment: ["dumbbell", "bodyweight"] }),
@@ -201,7 +201,7 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
     if (s1Json.proposals[0]) {
       mockUserRef.current = { ...mockUserRef.current, id: "u-isolated-other-user" };
       const userBSyncResolve = await postSync(
-        new Request("http://localhost:3000/api/ai/sync", {
+        new Request("https://forge.test/api/ai/sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "resolve", proposalId: s1Json.proposals[0].id, resolution: "accept" }),
@@ -211,7 +211,7 @@ describe("Part K — Live Route Handler E2E Integration & Multi-User Isolation",
 
       mockUserRef.current = { ...mockUserRef.current, id: "u-alex" };
       const dis = await postSync(
-        new Request("http://localhost:3000/api/ai/sync", {
+        new Request("https://forge.test/api/ai/sync", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ action: "resolve", proposalId: s1Json.proposals[0].id, resolution: "dismiss" }),

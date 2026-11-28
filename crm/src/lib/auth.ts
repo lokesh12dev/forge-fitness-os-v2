@@ -163,9 +163,11 @@ export async function getSessionContext(): Promise<AuthContext | null> {
     }));
 
   const resolvedBranch =
-    session.activeBranchId && visibleBranches.some((b) => b.id === session.activeBranchId)
-      ? session.activeBranchId
-      : visibleBranches[0]?.id ?? null;
+    session.activeBranchId === "ALL" && (role === "OWNER" || role === "ACCOUNTANT")
+      ? null
+      : session.activeBranchId && visibleBranches.some((b) => b.id === session.activeBranchId)
+        ? session.activeBranchId
+        : visibleBranches[0]?.id ?? null;
 
   const hdrs = await headers();
   const clientIp =

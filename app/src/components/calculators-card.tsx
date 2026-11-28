@@ -9,7 +9,7 @@ import {
   calculateNavyBodyFat,
 } from "@/lib/fitness-calculators";
 import { Card, CardHeader } from "@/components/page-header";
-import { Badge } from "@/components/ui";
+import { Badge } from "@/components/legacy-ui";
 
 export function CalculatorsCard({
   defaultSex = "male",

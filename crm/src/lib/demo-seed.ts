@@ -1403,7 +1403,7 @@ export async function seedFullDemoWorkspace(prisma: PrismaClient, targetOrgId?: 
   await prisma.webhookSubscription.create({
     data: {
       orgId: org.id,
-      targetUrl: "http://localhost:3000/api/crm-webhook",
+      targetUrl: "https://webhook.example.com/api/crm-webhook",
       events: ["plan.assigned", "member.renewed", "checkin.logged"],
       secretPreview: "whsec_••••a8f2",
       isActive: true,

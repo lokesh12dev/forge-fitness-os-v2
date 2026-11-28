@@ -15,10 +15,12 @@ export const users = sqliteTable(
   {
     id: text("id").primaryKey(),
     email: text("email").notNull(),
+    emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
     name: text("name").notNull(),
-    handle: text("handle").notNull(),
-    initials: text("initials").notNull(),
-    accent: text("accent").notNull().default("#C9F73A"),
+    image: text("image"),
+    handle: text("handle").notNull().default("athlete"),
+    initials: text("initials").notNull().default("AT"),
+    accent: text("accent").notNull().default("#0A84FF"),
     bio: text("bio"),
     goal: text("goal").notNull().default("hypertrophy"),
     experience: text("experience").notNull().default("intermediate"),
@@ -26,6 +28,19 @@ export const users = sqliteTable(
     weightKg: real("weight_kg").notNull().default(80),
     heightCm: real("height_cm").notNull().default(178),
     unitPref: text("unit_pref").notNull().default("kg"),
+    timezone: text("timezone").notNull().default("Asia/Kolkata"),
+    themePref: text("theme_pref").notNull().default("system"),
+    textScale: text("text_scale").notNull().default("default"),
+    reduceMotion: integer("reduce_motion", { mode: "boolean" }).notNull().default(false),
+    hapticsEnabled: integer("haptics_enabled", { mode: "boolean" }).notNull().default(true),
+    isDemo: integer("is_demo", { mode: "boolean" }).notNull().default(false),
+    demoExpiresAt: integer("demo_expires_at", { mode: "timestamp_ms" }),
+    enrolledRoutineId: text("enrolled_routine_id"),
+    wearablesJson: text("wearables_json"),
+    subscriptionTier: text("subscription_tier").notNull().default("pro"),
+    billingCurrency: text("billing_currency").notNull().default("INR"),
+    privacyVisibility: text("privacy_visibility").notNull().default("public"),
+    telemetryOptIn: integer("telemetry_opt_in", { mode: "boolean" }).notNull().default(false),
     equipment: text("equipment", { mode: "json" })
       .$type<string[]>()
       .notNull()
@@ -34,9 +49,80 @@ export const users = sqliteTable(
     xp: integer("xp").notNull().default(0),
     level: integer("level").notNull().default(1),
     onboarded: integer("onboarded", { mode: "boolean" }).notNull().default(true),
-    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
   },
   (t) => [uniqueIndex("users_email_idx").on(t.email), uniqueIndex("users_handle_idx").on(t.handle)],
+);
+
+/* ─────────────────────── BETTER AUTH TABLES ─────────────────────── */
+
+export const authSessions = sqliteTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    token: text("token").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+  },
+  (t) => [uniqueIndex("session_token_idx").on(t.token), index("session_user_idx").on(t.userId)],
+);
+
+export const authAccounts = sqliteTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: integer("access_token_expires_at", { mode: "timestamp_ms" }),
+    refreshTokenExpiresAt: integer("refresh_token_expires_at", { mode: "timestamp_ms" }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index("account_user_idx").on(t.userId)],
+);
+
+export const authVerifications = sqliteTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
 
 /* ─────────────────────── EXERCISE LIBRARY ─────────────────────── */
@@ -388,9 +474,44 @@ export const challenges = sqliteTable("challenges", {
   startsAt: integer("starts_at", { mode: "timestamp_ms" }).notNull(),
   endsAt: integer("ends_at", { mode: "timestamp_ms" }).notNull(),
   participants: integer("participants").notNull().default(0),
-  accent: text("accent").notNull().default("#C9F73A"),
-  joined: integer("joined", { mode: "boolean" }).notNull().default(false),
-  progress: real("progress").notNull().default(0),
+  accent: text("accent").notNull().default("#0A84FF"),
+});
+
+export const userChallenges = sqliteTable(
+  "user_challenges",
+  {
+    id: text("id").primaryKey(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    challengeId: text("challenge_id")
+      .notNull()
+      .references(() => challenges.id, { onDelete: "cascade" }),
+    joinedAt: integer("joined_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    progress: real("progress").notNull().default(0),
+  },
+  (t) => [
+    uniqueIndex("user_challenges_pair_idx").on(t.userId, t.challengeId),
+    index("user_challenges_user_idx").on(t.userId),
+  ],
+);
+
+export const userScheduleStates = sqliteTable("user_schedule_states", {
+  userId: text("user_id")
+    .primaryKey()
+    .references(() => users.id, { onDelete: "cascade" }),
+  stateJson: text("state_json").notNull(),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+export const runtimeKv = sqliteTable("runtime_kv", {
+  key: text("key").primaryKey(),
+  valueJson: text("value_json").notNull(),
+  expiresAt: integer("expires_at"),
 });
 
 /* ─────────────────────────── AI COACH ─────────────────────────── */
@@ -617,3 +738,5 @@ export const formCheckSessions = sqliteTable(
 );
 
 export type FormCheckSessionRecord = typeof formCheckSessions.$inferSelect;
+export type UserChallengeRecord = typeof userChallenges.$inferSelect;
+export type UserScheduleStateRecord = typeof userScheduleStates.$inferSelect;

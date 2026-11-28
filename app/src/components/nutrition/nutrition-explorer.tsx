@@ -6,7 +6,7 @@ import {
   ShoppingCart, Sparkles, Utensils, X,
 } from "lucide-react";
 import { Card, CardHeader } from "@/components/page-header";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button } from "@/components/legacy-ui";
 import { FOOD_DATABASE, type FoodItem } from "@/lib/food-db";
 import {
   buildShoppingList,

@@ -23,6 +23,10 @@ import {
   Workflow,
 } from "lucide-react";
 
+const CONSUMER_APP_URL = process.env.NEXT_PUBLIC_CONSUMER_APP_URL || "/";
+const consumerAppPath = (subpath: string) =>
+  `${CONSUMER_APP_URL === "/" ? "" : CONSUMER_APP_URL.replace(/\/$/, "")}${subpath}`;
+
 const ROLE_DEMOS = [
   {
     role: "OWNER",
@@ -31,7 +35,7 @@ const ROLE_DEMOS = [
     description:
       "Multi-branch P&L, GSTR-1 invoices, RBAC permissions, DPDP exports, AI Copilot, and retention cohorts.",
     accent: "bg-[#C8372B] text-[#FFFFFF]",
-    href: "/api/demo-login?role=OWNER",
+    href: "/crm/api/demo-login?role=OWNER",
   },
   {
     role: "MANAGER",
@@ -40,7 +44,7 @@ const ROLE_DEMOS = [
     description:
       "Scoped strictly to Indiranagar HQ: leads Kanban, broadcasts, automations, staff shifts & POS inventory.",
     accent: "bg-[#2B4BCC] text-[#FFFFFF]",
-    href: "/api/demo-login?role=MANAGER",
+    href: "/crm/api/demo-login?role=MANAGER",
   },
   {
     role: "FRONTDESK",
@@ -49,7 +53,7 @@ const ROLE_DEMOS = [
     description:
       "Live QR turnstile overrides, split UPI/cash fee collection, retail supplement POS & day-end drawer close.",
     accent: "bg-[#EBC95B] text-[#151515]",
-    href: "/api/demo-login?role=FRONTDESK",
+    href: "/crm/api/demo-login?role=FRONTDESK",
   },
   {
     role: "TRAINER",
@@ -58,7 +62,7 @@ const ROLE_DEMOS = [
     description:
       "Views assigned clients, classes, PT sessions, Indian diet plans & own commissions. Blocked from club billing & ROI.",
     accent: "bg-[#151515] text-[#EBC95B]",
-    href: "/api/demo-login?role=TRAINER",
+    href: "/crm/api/demo-login?role=TRAINER",
   },
   {
     role: "ACCOUNTANT",
@@ -67,7 +71,7 @@ const ROLE_DEMOS = [
     description:
       "Audits GST invoices, dues aging, vendor expenses, Source ROI & exports CSV/GSTR tax registers without editing.",
     accent: "bg-[#2B4BCC] text-[#FFFFFF]",
-    href: "/api/demo-login?role=ACCOUNTANT",
+    href: "/crm/api/demo-login?role=ACCOUNTANT",
   },
   {
     role: "MEMBER",
@@ -76,7 +80,7 @@ const ROLE_DEMOS = [
     description:
       "Digital QR gate pass, assigned workout + Indian diet plan, group class waitlists, GST invoices & freeze requests.",
     accent: "bg-[#EBC95B] text-[#151515]",
-    href: "/api/demo-login?role=MEMBER",
+    href: "/crm/api/demo-login?role=MEMBER",
   },
 ];
 
@@ -187,7 +191,7 @@ const PRICING = [
 const FAQS = [
   {
     q: "How is FORGE CRM separated from the Forge Fitness Personal App?",
-    a: "They run as completely separate applications. Athletes and everyday clients use the Personal Workout, Exercise (5,632+ catalog), & Nutrition App at localhost:3000 without any billing or B2B clutter. Owners, managers, front desk, trainers, and CAs run club operations inside FORGE CRM here on localhost:3001—with optional read-only plan sync tokens bridging coach protocols.",
+    a: "They run as completely separate applications. Athletes and everyday clients use the Personal Workout, Exercise (5,658 catalog), & Nutrition App without any billing or B2B clutter. Owners, managers, front desk, trainers, and CAs run club operations inside FORGE CRM (/crm)—with optional read-only plan sync tokens bridging coach protocols.",
   },
   {
     q: "What data is preloaded in the Owner Live Demo?",
@@ -240,7 +244,7 @@ export function CrmLandingClient({
             <a href="#pricing" className="hover:text-[#EBC95B]">Pricing</a>
             <a href="#faq" className="hover:text-[#EBC95B]">FAQ</a>
             <a
-              href="http://localhost:3000"
+              href={CONSUMER_APP_URL}
               className="border border-[#FFFFFF]/35 px-3 py-1.5 text-[#EBC95B] hover:bg-[#EBC95B] hover:text-[#151515]"
             >
               Personal Exercise/Nutrition App →
@@ -255,7 +259,7 @@ export function CrmLandingClient({
               Sign In
             </Link>
             <a
-              href="/api/demo-login?role=OWNER"
+              href="/crm/api/demo-login?role=OWNER"
               className="inline-flex min-h-[42px] items-center gap-2 border-2 border-[#FFFFFF] bg-[#C8372B] px-4 text-[12px] font-bold uppercase tracking-[0.08em] text-[#FFFFFF] hover:bg-[#EBC95B] hover:text-[#151515]"
             >
               <Play className="size-3.5 fill-current" /> Live Owner Demo
@@ -283,7 +287,7 @@ export function CrmLandingClient({
 
               <div className="flex flex-wrap gap-3 pt-2">
                 <a
-                  href="/api/demo-login?role=OWNER"
+                  href="/crm/api/demo-login?role=OWNER"
                   className="min-h-[56px] inline-flex items-center gap-2 border-2 border-[#FFFFFF] bg-[#C8372B] px-6 text-[14px] font-bold uppercase tracking-[0.08em] text-[#FFFFFF] hover:bg-[#EBC95B] hover:text-[#151515]"
                 >
                   <Play className="size-4 fill-current" /> Enter Live Owner CRM Demo <ArrowRight className="size-4" />
@@ -298,7 +302,7 @@ export function CrmLandingClient({
 
               <div className="pt-2 flex flex-wrap items-center gap-4 text-[13px]">
                 <a
-                  href="http://localhost:3000/api/demo-login"
+                  href={consumerAppPath("/api/demo-login")}
                   className="font-bold text-[#EBC95B] underline underline-offset-4 hover:text-[#FFFFFF]"
                 >
                   Need Personal Exercises, Nutrition &amp; Client Demo? Open Separate App Demo →
@@ -342,7 +346,7 @@ export function CrmLandingClient({
               </div>
               <div className="border-t-2 border-[#151515] pt-3 flex items-center justify-between text-[12px] font-bold uppercase">
                 <span>{metrics.branches} MULTI-STATE BRANCHES (KA + MH)</span>
-                <a href="/api/demo-login?role=OWNER" className="text-[#C8372B] hover:underline">
+                <a href="/crm/api/demo-login?role=OWNER" className="text-[#C8372B] hover:underline">
                   OPEN DASHBOARD →
                 </a>
               </div>
@@ -449,7 +453,7 @@ export function CrmLandingClient({
                 </div>
                 <div className="pt-8">
                   <a
-                    href="/api/demo-login?role=OWNER"
+                    href="/crm/api/demo-login?role=OWNER"
                     className="min-h-[48px] inline-flex items-center gap-2 border-2 border-current bg-[#FFFFFF] px-5 text-[13px] font-bold uppercase text-[#151515] hover:bg-[#151515] hover:text-[#FFFFFF]"
                   >
                     Inspect Live in CRM Demo <ArrowRight className="size-4" />
@@ -566,7 +570,7 @@ export function CrmLandingClient({
           <div className="space-y-2 text-[13px]">
             <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#EBC95B]">OWNER PORTAL LINKS</p>
             <div className="flex flex-col gap-1.5">
-              <a href="/api/demo-login?role=OWNER" className="hover:text-[#EBC95B]">1-Click Live Owner Demo →</a>
+              <a href="/crm/api/demo-login?role=OWNER" className="hover:text-[#EBC95B]">1-Click Live Owner Demo →</a>
               <Link href="/login" className="hover:text-[#EBC95B]">Staff &amp; Role Login →</Link>
               <Link href="/onboarding" className="hover:text-[#EBC95B]">Register New Club →</Link>
               <Link href="/enquire/ironworks-india" className="hover:text-[#EBC95B]">Public Walk-In Form →</Link>
@@ -575,9 +579,9 @@ export function CrmLandingClient({
           <div className="space-y-2 text-[13px]">
             <p className="text-[12px] font-bold uppercase tracking-[0.12em] text-[#EBC95B]">SEPARATE CONSUMER APP</p>
             <div className="flex flex-col gap-1.5">
-              <a href="http://localhost:3000" className="hover:text-[#EBC95B]">Forge Fitness App Landing →</a>
-              <a href="http://localhost:3000/api/demo-login?next=/app/exercises" className="hover:text-[#EBC95B]">Live Exercises Library (5,632+) →</a>
-              <a href="http://localhost:3000/api/demo-login?next=/app/nutrition" className="hover:text-[#EBC95B]">Live Nutrition &amp; IFCT Tracker →</a>
+              <a href={CONSUMER_APP_URL} className="hover:text-[#EBC95B]">Forge Fitness App Landing →</a>
+              <a href={consumerAppPath("/api/demo-login?next=/app/exercises")} className="hover:text-[#EBC95B]">Live Exercises Library (5,658) →</a>
+              <a href={consumerAppPath("/api/demo-login?next=/app/nutrition")} className="hover:text-[#EBC95B]">Live Nutrition &amp; IFCT Tracker →</a>
             </div>
           </div>
         </div>

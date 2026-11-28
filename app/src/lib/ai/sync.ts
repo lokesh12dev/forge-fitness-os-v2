@@ -311,23 +311,22 @@ export async function resolveSyncProposal(input: {
   const finalPayload = input.editedPayload ? { ...basePayload, ...input.editedPayload } : basePayload;
   const nextStatus = input.action === "edit" ? "edited" : "accepted";
 
-  db.transaction((tx) => {
+  await db.transaction(async (tx) => {
     if (typeof finalPayload.goalUpdate === "string") {
-      tx.update(users)
+      await tx
+        .update(users)
         .set({ goal: finalPayload.goalUpdate })
-        .where(eq(users.id, input.userId))
-        .run();
+        .where(eq(users.id, input.userId));
     }
     if (
       typeof finalPayload.calories === "number" ||
       typeof finalPayload.protein === "number"
     ) {
-      const cur = tx
+      const [cur] = await tx
         .select()
         .from(macroTargets)
         .where(eq(macroTargets.userId, input.userId))
-        .limit(1)
-        .all()[0];
+        .limit(1);
       const nextTargets = {
         calories: typeof finalPayload.calories === "number" ? finalPayload.calories : cur?.calories ?? 2600,
         protein: typeof finalPayload.protein === "number" ? finalPayload.protein : cur?.protein ?? 170,
@@ -336,26 +335,26 @@ export async function resolveSyncProposal(input: {
         waterMl: typeof finalPayload.waterMl === "number" ? finalPayload.waterMl : cur?.waterMl ?? 3200,
       };
       if (cur) {
-        tx.update(macroTargets).set(nextTargets).where(eq(macroTargets.userId, input.userId)).run();
+        await tx.update(macroTargets).set(nextTargets).where(eq(macroTargets.userId, input.userId));
       } else {
-        tx.insert(macroTargets).values({ userId: input.userId, ...nextTargets }).run();
+        await tx.insert(macroTargets).values({ userId: input.userId, ...nextTargets });
       }
     }
     if (Array.isArray(finalPayload.equipment)) {
-      tx.update(users)
+      await tx
+        .update(users)
         .set({ equipment: finalPayload.equipment.map(String) })
-        .where(eq(users.id, input.userId))
-        .run();
+        .where(eq(users.id, input.userId));
     }
 
-    tx.update(syncProposals)
+    await tx
+      .update(syncProposals)
       .set({
         status: nextStatus,
         payloadJson: JSON.stringify(finalPayload),
         resolvedAt: now,
       })
-      .where(and(eq(syncProposals.id, row.id), eq(syncProposals.userId, input.userId)))
-      .run();
+      .where(and(eq(syncProposals.id, row.id), eq(syncProposals.userId, input.userId)));
   });
 
   return { ok: true, status: nextStatus };

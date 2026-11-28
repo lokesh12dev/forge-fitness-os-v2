@@ -56,7 +56,7 @@ export function createSignedObjectUrl(key: string): string {
   const secret = process.env.AUTH_SECRET?.trim() || "forge-crm-dev-secret-change-in-production-32bytes";
   const exp = Math.floor(Date.now() / 1000) + 900;
   const sig = crypto.createHmac("sha256", secret).update(`${key}:${exp}`).digest("hex");
-  return `/api/files?key=${encodeURIComponent(key)}&exp=${exp}&sig=${sig}`;
+  return `/crm/api/files?key=${encodeURIComponent(key)}&exp=${exp}&sig=${sig}`;
 }
 
 export function verifySignedObjectUrl(key: string, expStr: string, sig: string): boolean {

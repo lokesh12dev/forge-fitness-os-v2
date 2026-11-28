@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useMemo, useRef, useState, useTransition } from "react";
+import React, { useMemo, useRef, useState, useSyncExternalStore, useTransition } from "react";
 import Link from "next/link";
 import { clsx } from "clsx";
 import {
@@ -171,8 +171,15 @@ export function LeadsClient({
     return { active, trials, won, convRate, slaBreached, topRoi };
   }, [leads, roiRows]);
 
+  const origin = useSyncExternalStore(
+    () => () => {},
+    () => window.location.origin,
+    () => "",
+  );
+
   const publicUrl = `/enquire/${orgSlug}`;
-  const embedSnippet = `<iframe src="${publicUrl}?embed=1" width="100%" height="580" style="border:3px solid #151515"></iframe>`;
+  const externalEnquireUrl = `${origin}/crm${publicUrl}`;
+  const embedSnippet = `<iframe src="/crm${publicUrl}?embed=1" width="100%" height="580" style="border:3px solid #151515"></iframe>`;
 
   const handleDropToStage = (targetStage: LeadStageType) => {
     setDragOverStage(null);
@@ -544,7 +551,7 @@ export function LeadsClient({
               <code className="font-bold">{publicUrl}</code>.
             </p>
             <div className="border-2 border-[#151515] bg-[#FFFFFF] text-[#151515] p-5 flex flex-wrap items-center gap-6">
-              <QRCode value={`http://localhost:3001${publicUrl}`} size={160} label={orgName} />
+              <QRCode value={externalEnquireUrl} size={160} label={orgName} />
               <div className="space-y-2 max-w-xs">
                 <p className="font-headline text-[22px] text-[#C8372B]">CLAIM FREE TRIAL.</p>
                 <p className="text-[14px] font-bold">Scan with camera — takes 20 seconds.</p>
@@ -715,7 +722,7 @@ export function LeadsClient({
             <span className="bg-[#C8372B] text-[#FFFFFF] px-2 py-1 text-[12px] font-bold uppercase">FREE TRIAL</span>
           </div>
           <div className="flex flex-col sm:flex-row items-center gap-6">
-            <QRCode value={`http://localhost:3001${publicUrl}`} size={200} />
+            <QRCode value={externalEnquireUrl} size={200} />
             <div className="space-y-3">
               <h3 className="font-headline text-[32px] leading-none">TRAIN WITH US TODAY.</h3>
               <p className="text-[14px] font-bold">

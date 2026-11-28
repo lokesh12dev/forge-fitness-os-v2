@@ -8,26 +8,18 @@ import { buildUserFitnessContext } from "@/lib/ai/context";
 import { generateModuleCoachResponse } from "@/lib/ai/engine";
 import { estimateTokens, formatProvenance, getProviderHealth } from "@/lib/ai/providers";
 import { AiModuleSchema, type AnyAiPlan } from "@/lib/ai/schemas";
+import { checkSlidingRateLimit, getKvJson, setKvJson } from "@/lib/runtime-store";
 
 const rid = (prefix: string) => `${prefix}_${randomUUID().slice(0, 12)}`;
 
-// Sliding window per-user rate limiter (30 req / 60s)
-const rateBuckets = new Map<string, number[]>();
-function checkRateLimit(userId: string): boolean {
-  const now = Date.now();
-  const windowStart = now - 60_000;
-  const stamps = (rateBuckets.get(userId) ?? []).filter((t) => t > windowStart);
-  if (stamps.length >= 30) return false;
-  stamps.push(now);
-  rateBuckets.set(userId, stamps);
-  return true;
-}
-
-// 5-minute Idempotency-Key cache
-const idempotencyCache = new Map<
-  string,
-  { reply: string; plan: AnyAiPlan | null; planId: string | null; messageId: string; provider: string; model: string; expiresAt: number }
->();
+type CachedCoachResponse = {
+  reply: string;
+  plan: AnyAiPlan | null;
+  planId: string | null;
+  messageId: string;
+  provider: string;
+  model: string;
+};
 
 const PostBodySchema = z.object({
   module: AiModuleSchema,
@@ -141,7 +133,7 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
   }
 
-  if (!checkRateLimit(user.id)) {
+  if (!(await checkSlidingRateLimit(`ai:coach:${user.id}`, 30, 60_000))) {
     return NextResponse.json({ error: "Rate limit exceeded. Please wait a few seconds." }, { status: 429 });
   }
 
@@ -162,11 +154,11 @@ export async function POST(req: Request) {
 
   const { module: mod, message, regenerate, hints } = parsed.data;
   const idempotencyKey = req.headers.get("Idempotency-Key")?.trim();
-  const cacheKey = idempotencyKey ? `${user.id}:${mod}:${idempotencyKey}` : null;
+  const cacheKey = idempotencyKey ? `idemp:${user.id}:${mod}:${idempotencyKey}` : null;
 
   if (cacheKey) {
-    const cached = idempotencyCache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
+    const cached = await getKvJson<CachedCoachResponse>(cacheKey);
+    if (cached) {
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         start(controller) {
@@ -284,15 +276,18 @@ export async function POST(req: Request) {
   });
 
   if (cacheKey) {
-    idempotencyCache.set(cacheKey, {
-      reply: result.reply,
-      plan: result.plan,
-      planId: savedPlanId,
-      messageId: assistantMsgId,
-      provider: result.provider,
-      model: result.model,
-      expiresAt: Date.now() + 5 * 60_000,
-    });
+    await setKvJson<CachedCoachResponse>(
+      cacheKey,
+      {
+        reply: result.reply,
+        plan: result.plan,
+        planId: savedPlanId,
+        messageId: assistantMsgId,
+        provider: result.provider,
+        model: result.model,
+      },
+      5 * 60_000,
+    );
   }
 
   const encoder = new TextEncoder();

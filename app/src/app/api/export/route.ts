@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
-import { requireUser } from "@/lib/auth";
+import { getCurrentUser } from "@/lib/auth";
 import { getWorkspace } from "@/lib/queries";
 
 export async function GET(req: Request) {
-  const user = await requireUser();
+  const user = await getCurrentUser();
+  if (!user) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
   const ws = await getWorkspace(user.id);
   const { searchParams } = new URL(req.url);
   const format = searchParams.get("format") === "csv" ? "csv" : "json";

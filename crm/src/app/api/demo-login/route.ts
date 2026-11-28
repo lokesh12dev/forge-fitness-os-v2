@@ -28,7 +28,7 @@ export async function GET(request: Request) {
   });
 
   if (!user || !user.memberships[0]) {
-    return NextResponse.redirect(new URL("/login", request.url));
+    return NextResponse.redirect(new URL("/crm/login", request.url));
   }
 
   const membership = user.memberships[0];
@@ -57,7 +57,7 @@ export async function GET(request: Request) {
       ? rawNext
       : defaultDest;
 
-  const res = NextResponse.redirect(new URL(dest, request.url));
+  const res = NextResponse.redirect(new URL(`/crm${dest}`, request.url));
   res.cookies.set(SESSION_COOKIE_NAME, rawToken, {
     httpOnly: true,
     sameSite: "lax",

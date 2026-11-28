@@ -1,9 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  Camera, Check, Dumbbell, ExternalLink, Info, Play, Plus, Scale, Star, Trash2, TrendingUp, Trophy, X,
-} from "lucide-react";
+import { Camera, Check, ExternalLink, Play, Star, Trash2 } from "lucide-react";
 import { cn, titleCase } from "@/lib/utils";
 import {
   computeEpley1RM,
@@ -22,6 +20,16 @@ import {
   type StoredOwnMedia,
 } from "@/lib/own-media-db";
 import type { ExerciseStat } from "./exercise-library";
+import {
+  Button,
+  IconButton,
+  Input,
+  ListGroup,
+  ListRow,
+  SegmentedControl,
+  Sheet,
+  Toggle,
+} from "@/components/ui";
 
 export function ExerciseDetailSheet({
   exercise,
@@ -54,7 +62,6 @@ export function ExerciseDetailSheet({
   const [showingOwn, setShowingOwn] = useState(Boolean(prefs.showOwnFirst));
   const [mediaBusy, setMediaBusy] = useState(false);
 
-  // Interactive Epley 1RM calculator (defaults 20 kg × 5 reps -> 23.3 kg matching Screenshot 1, or last logged set!)
   const [calcWeight, setCalcWeight] = useState<string>(
     stat?.lastWeight != null && stat.lastWeight > 0 ? String(stat.lastWeight) : "20",
   );
@@ -77,14 +84,6 @@ export function ExerciseDetailSheet({
       alive = false;
     };
   }, [exercise.id, prefs.showOwnFirst]);
-
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [onClose]);
 
   const muscleShares = useMemo(() => computeMusclePercentages(exercise), [exercise]);
   const weightUnit: ExerciseWeightUnit = prefs.weightUnit ?? "default";
@@ -144,113 +143,78 @@ export function ExerciseDetailSheet({
   }
 
   return (
-    <div className="fixed inset-0 z-[75] flex items-end justify-center bg-black/80 backdrop-blur-sm sm:items-center sm:p-4">
-      <button className="absolute inset-0" onClick={onClose} aria-label="Close modal backdrop" />
-      <div
-        role="dialog"
-        aria-modal="true"
-        className="relative z-10 max-h-[92vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/12 bg-panel p-5 shadow-2xl sm:rounded-3xl sm:p-6"
-      >
-        {/* Top drag bar + Title + Favorite + Close */}
-        <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-white/15 sm:hidden" />
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <h2 className="font-display text-2xl font-bold tracking-tight text-chalk">{exercise.name}</h2>
-          </div>
-          <div className="flex shrink-0 items-center gap-1.5">
-            <button
-              type="button"
-              onClick={() => onToggleFav(exercise.id)}
-              aria-label="Bookmark favorite"
-              className="grid size-8 place-items-center rounded-full bg-panel-2 text-mist hover:text-amber"
-            >
-              <Star className={cn("size-4", isFav && "fill-amber text-amber")} />
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close exercise detail"
-              className="grid size-8 place-items-center rounded-full bg-panel-2 text-mist hover:text-chalk"
-            >
-              <X className="size-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Viewport Toggle: Motion / Muscle Map */}
-        <div className="mt-3 flex items-center justify-between gap-2">
-          <div className="inline-flex rounded-xl bg-panel-2 p-1">
-            <button
-              type="button"
-              onClick={() => setViewMode("motion")}
+    <Sheet open onClose={onClose} title={exercise.name}>
+      <div className="space-y-5">
+        <div className="flex items-center justify-between gap-2">
+          <SegmentedControl
+            label="Exercise view"
+            value={viewMode}
+            onChange={(val) => setViewMode(val as "motion" | "anatomy")}
+            options={[
+              { value: "motion", label: "Demo" },
+              { value: "anatomy", label: "Muscles" },
+            ]}
+            className="flex-1"
+          />
+          <IconButton
+            type="button"
+            variant="surface"
+            aria-label={isFav ? "Remove favourite" : "Favourite exercise"}
+            onClick={() => onToggleFav(exercise.id)}
+          >
+            <Star
               className={cn(
-                "rounded-lg px-3 py-1 text-[12px] font-medium transition",
-                viewMode === "motion" ? "bg-panel-3 text-chalk" : "text-mist hover:text-chalk",
+                "size-4",
+                isFav
+                  ? "fill-[var(--token-warning)] text-[var(--token-warning)]"
+                  : "text-[var(--token-text-secondary)]",
               )}
-            >
-              Movement animation
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("anatomy")}
-              className={cn(
-                "rounded-lg px-3 py-1 text-[12px] font-medium transition",
-                viewMode === "anatomy" ? "bg-panel-3 text-chalk" : "text-mist hover:text-chalk",
-              )}
-            >
-              360° Muscle Map
-            </button>
-          </div>
-          {exercise.openGymId && (
-            <span className="font-mono text-[10px] text-dim">ID #{exercise.openGymId}</span>
-          )}
-        </div>
-
-        {/* Exact White-Card OpenGym Animated Video Stage */}
-        <div className="mt-3">
-          {viewMode === "motion" ? (
-            <ExerciseMotionDemo
-              openGymId={exercise.openGymId}
-              pattern={exercise.pattern}
-              equipment={exercise.equipment}
-              primaryMuscle={exercise.primaryMuscle}
-              secondaryMuscles={exercise.secondaryMuscles}
-              muscleWeights={exercise.muscleWeights}
-              name={exercise.name}
-              customMedia={ownMedia ? { kind: ownMedia.kind, dataUrl: ownMedia.dataUrl } : null}
-              showingOwn={showingOwn}
-              onToggleOwn={() => setShowingOwn((s) => !s)}
-              size="lg"
-              interactive
+              aria-hidden="true"
             />
-          ) : (
-            <div className="flex items-center justify-center rounded-2xl border border-white/[0.08] bg-[#141416] p-4">
-              <BodyMap
-                selectedMuscle={exercise.primaryMuscle}
-                secondaryMuscles={exercise.secondaryMuscles}
-                highlightWeights={exercise.muscleWeights}
-                interactive={false}
-                showDetailsCard={false}
-                svgHeightClass="max-h-[225px]"
-              />
-            </div>
-          )}
+          </IconButton>
         </div>
 
-        {/* Exact Screenshot 1 Pills Row: Equipment · Body part · Muscle % shares */}
-        <div className="mt-3 flex flex-wrap items-center gap-1.5">
-          <span className="inline-flex items-center gap-1 rounded-full bg-panel-2 px-2.5 py-1 text-[11px] font-medium text-mist">
-            △ {titleCase(exercise.equipment)}
+        {viewMode === "motion" ? (
+          <ExerciseMotionDemo
+            openGymId={exercise.openGymId}
+            pattern={exercise.pattern}
+            equipment={exercise.equipment}
+            primaryMuscle={exercise.primaryMuscle}
+            secondaryMuscles={exercise.secondaryMuscles}
+            muscleWeights={exercise.muscleWeights}
+            name={exercise.name}
+            customMedia={ownMedia ? { kind: ownMedia.kind, dataUrl: ownMedia.dataUrl } : null}
+            showingOwn={showingOwn}
+            onToggleOwn={() => setShowingOwn((s) => !s)}
+            size="lg"
+            interactive
+          />
+        ) : (
+          <div className="flex items-center justify-center rounded-[var(--radius-card)] bg-[var(--token-surface-raised)] p-4">
+            <BodyMap
+              selectedMuscle={exercise.primaryMuscle}
+              secondaryMuscles={exercise.secondaryMuscles}
+              highlightWeights={exercise.muscleWeights}
+              interactive={false}
+              showDetailsCard={false}
+              svgHeightClass="max-h-[225px]"
+            />
+          </div>
+        )}
+
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="rounded-full bg-[var(--token-surface-raised)] px-3 py-1 text-[13px] font-medium text-[var(--token-text)]">
+            {titleCase(exercise.equipment)}
           </span>
-          <span className="rounded-full bg-[#3A6B35]/65 px-2.5 py-1 text-[11px] font-medium text-[#C8F5BA]">
+          <span className="rounded-full bg-[var(--token-surface-raised)] px-3 py-1 text-[13px] font-medium text-[var(--token-text-secondary)]">
             {titleCase(exercise.bodyPart)}
           </span>
           {muscleShares.map((m) => (
             <span
               key={m.label}
               className={cn(
-                "rounded-full px-2.5 py-1 text-[11px] font-medium",
-                m.isPrimary ? "bg-panel-3 text-chalk" : "bg-panel-2 text-mist",
+                "rounded-full bg-[var(--token-surface-raised)] px-3 py-1 text-[13px] font-medium tabular-nums",
+                m.isPrimary ? "text-[var(--token-accent-text)]" : "text-[var(--token-text-secondary)]",
               )}
             >
               {m.label} {m.pct}%
@@ -258,310 +222,251 @@ export function ExerciseDetailSheet({
           ))}
         </div>
 
-        {/* "+ Add another name" Aliases */}
-        <div className="mt-3">
+        {/* Aliases */}
+        <div>
           {!editingAliases ? (
             <div className="flex flex-wrap items-center gap-2">
-              <button
+              <Button
                 type="button"
+                variant="ghost"
+                size="md"
                 onClick={() => setEditingAliases(true)}
-                className="text-[12px] font-medium text-mist hover:text-acid"
               >
-                + {prefs.aliases?.length ? "Edit aliases" : "Add another name"}
-              </button>
+                + {prefs.aliases?.length ? "Edit aliases" : "Add alias"}
+              </Button>
               {prefs.aliases?.map((al) => (
-                <span key={al} className="rounded-full border border-white/10 bg-panel-2 px-2 py-0.5 text-[11px] text-chalk">
-                  aka {al}
+                <span
+                  key={al}
+                  className="rounded-full bg-[var(--token-surface-raised)] px-2.5 py-1 text-[13px] text-[var(--token-text)]"
+                >
+                  {al}
                 </span>
               ))}
             </div>
           ) : (
-            <div className="flex flex-wrap items-center gap-2 rounded-xl border border-white/10 bg-panel-2 p-2.5">
-              <input
-                type="text"
+            <div className="space-y-2 rounded-[var(--radius-card)] bg-[var(--token-surface-raised)] p-3.5">
+              <Input
+                label="Aliases"
                 value={aliasDraft}
                 onChange={(e) => setAliasDraft(e.target.value)}
-                placeholder="Separate aliases with commas (e.g. Box step jump, Plyo box)"
-                className="min-w-[180px] flex-1 bg-transparent text-xs text-chalk placeholder:text-dim focus:outline-none"
+                placeholder="Comma separated"
               />
-              <button
-                type="button"
-                onClick={saveAliases}
-                className="inline-flex items-center gap-1 rounded-lg bg-acid px-2.5 py-1 text-xs font-semibold text-ink"
-              >
-                <Check className="size-3" /> Save
-              </button>
-              <button
-                type="button"
-                onClick={() => setEditingAliases(false)}
-                className="rounded-lg bg-panel-3 px-2 py-1 text-xs text-mist"
-              >
-                Cancel
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* "Your photo or video" Device-Only Local Media Section */}
-        <div className="mt-4 rounded-2xl border border-white/[0.08] bg-panel-2 p-3.5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex min-w-0 flex-1 items-center gap-3">
-              <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-indigo-500/20 text-indigo-300">
-                <Camera className="size-4" />
-              </span>
-              <div className="min-w-0">
-                <p className="text-[13px] font-semibold text-chalk">Your photo or video</p>
-                <p className="text-[11px] text-mist">
-                  {ownMedia
-                    ? "Only you see it. Saved directly on this device."
-                    : "Show how you do it, on your own machine. Only you see it."}
-                </p>
-              </div>
-            </div>
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                disabled={mediaBusy}
-                onClick={() => fileRef.current?.click()}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-[#3A6B35]/75 px-3 py-1.5 text-xs font-semibold text-[#DDFCE0] hover:bg-[#498543]"
-              >
-                <Camera className="size-3.5" />
-                {mediaBusy ? "Saving..." : ownMedia ? "Change" : "Add"}
-              </button>
-              {ownMedia && (
-                <button
+              <div className="flex gap-2">
+                <Button type="button" variant="primary" size="md" onClick={saveAliases}>
+                  <Check className="size-4" aria-hidden="true" />
+                  Save
+                </Button>
+                <Button
                   type="button"
-                  onClick={handleRemoveMedia}
-                  aria-label="Remove uploaded media"
-                  className="grid size-8 place-items-center rounded-xl bg-panel-3 text-mist hover:text-flame"
+                  variant="secondary"
+                  size="md"
+                  onClick={() => setEditingAliases(false)}
                 >
-                  <Trash2 className="size-3.5" />
-                </button>
-              )}
-            </div>
-          </div>
-          {ownMedia && (
-            <div className="mt-3 flex items-center justify-between border-t border-white/[0.06] pt-2.5 text-xs">
-              <span className="text-mist">Show first in player</span>
-              <div className="inline-flex rounded-lg bg-panel-3 p-0.5">
-                {(
-                  [
-                    { key: true, label: "Yours" },
-                    { key: false, label: "Animation" },
-                  ] as const
-                ).map((opt) => (
-                  <button
-                    key={String(opt.key)}
-                    type="button"
-                    onClick={() => {
-                      setShowingOwn(opt.key);
-                      onUpdatePrefs(exercise.id, { showOwnFirst: opt.key });
-                    }}
-                    className={cn(
-                      "rounded-md px-2.5 py-1 text-[11px] font-medium",
-                      showingOwn === opt.key ? "bg-acid text-ink font-semibold" : "text-mist",
-                    )}
-                  >
-                    {opt.label}
-                  </button>
-                ))}
+                  Cancel
+                </Button>
               </div>
             </div>
           )}
-          <input
-            ref={fileRef}
-            type="file"
-            accept="image/*,video/*"
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0] ?? null;
-              e.target.value = "";
-              void handleFilePicked(f);
-            }}
-          />
         </div>
-        <p className="mt-1.5 px-1 text-[11px] text-dim">
-          Kept on this device only. Export with photos &amp; videos keeps a copy.
-        </p>
 
-        {/* Description paragraph */}
+        {/* Own device-only media */}
+        <ListGroup>
+          <ListRow
+            leading={<Camera className="size-4" aria-hidden="true" />}
+            title="Your video or photo"
+            subtitle={ownMedia ? "Saved on device" : "Only you see it"}
+            trailing={
+              <div className="flex items-center gap-1.5">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  disabled={mediaBusy}
+                  onClick={() => fileRef.current?.click()}
+                >
+                  {mediaBusy ? "Saving..." : ownMedia ? "Change" : "Add"}
+                </Button>
+                {ownMedia && (
+                  <IconButton
+                    type="button"
+                    variant="ghost"
+                    aria-label="Remove media"
+                    onClick={handleRemoveMedia}
+                  >
+                    <Trash2 className="size-4 text-[var(--token-danger)]" aria-hidden="true" />
+                  </IconButton>
+                )}
+              </div>
+            }
+          />
+          {ownMedia && (
+            <div className="flex items-center justify-between gap-3 px-4 py-3">
+              <span className="text-[15px] text-[var(--token-text)]">Show first</span>
+              <SegmentedControl
+                label="Default player view"
+                value={showingOwn ? "own" : "anim"}
+                onChange={(v) => {
+                  const next = v === "own";
+                  setShowingOwn(next);
+                  onUpdatePrefs(exercise.id, { showOwnFirst: next });
+                }}
+                options={[
+                  { value: "own", label: "Yours" },
+                  { value: "anim", label: "Demo" },
+                ]}
+              />
+            </div>
+          )}
+        </ListGroup>
+        <input
+          ref={fileRef}
+          type="file"
+          accept="image/*,video/*"
+          hidden
+          onChange={(e) => {
+            const f = e.target.files?.[0] ?? null;
+            e.target.value = "";
+            void handleFilePicked(f);
+          }}
+        />
+
         {exercise.description && (
-          <p className="mt-4 text-[13.5px] leading-relaxed text-chalk/90">
+          <p className="text-[15px] leading-relaxed text-[var(--token-text-secondary)]">
             {exercise.description}
           </p>
         )}
 
-        {/* Weight unit & Plate loading settings (exact OpenGym settings block) */}
-        <div className="mt-4 space-y-2.5">
-          <div className="rounded-2xl border border-white/[0.08] bg-panel-2 p-3.5">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="flex items-center gap-2 text-[13px] font-semibold text-chalk">
-                <Scale className="size-4 text-teal-400" /> Weight unit
-              </span>
-              <div className="inline-flex rounded-xl bg-panel-3 p-0.5">
-                {(["default", "kg", "lb"] as const).map((u) => (
-                  <button
-                    key={u}
-                    type="button"
-                    onClick={() => onUpdatePrefs(exercise.id, { weightUnit: u })}
-                    className={cn(
-                      "rounded-lg px-2.5 py-1 text-[11px] font-semibold transition",
-                      weightUnit === u ? "bg-acid text-ink" : "text-mist hover:text-chalk",
-                    )}
-                  >
-                    {u === "default" ? "Default" : u}
-                  </button>
-                ))}
-              </div>
-            </div>
-            <p className="mt-2 text-[11.5px] leading-relaxed text-dim">
-              For gyms that mix kg and lb. This exercise is shown and typed in it everywhere, plates and steps included. Totals in Stats stay in kg.
-            </p>
+        {/* Settings: Unit & Plate loading */}
+        <ListGroup>
+          <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+            <span className="text-[15px] font-medium text-[var(--token-text)]">Unit</span>
+            <SegmentedControl
+              label="Exercise unit"
+              value={weightUnit}
+              onChange={(u) =>
+                onUpdatePrefs(exercise.id, { weightUnit: u as ExerciseWeightUnit })
+              }
+              options={[
+                { value: "default", label: "Default" },
+                { value: "kg", label: "kg" },
+                { value: "lb", label: "lb" },
+              ]}
+            />
           </div>
-
-          <div className="rounded-2xl border border-white/[0.08] bg-panel-2 p-3.5 space-y-3">
-            <div className="flex items-center justify-between gap-3">
-              <div>
-                <p className="flex items-center gap-2 text-[13px] font-semibold text-chalk">
-                  <Dumbbell className="size-4 text-acid" /> Plate loading
-                </p>
-                <p className="mt-0.5 text-[11.5px] text-dim">
-                  One stack: a belt, a landmine, a plate-loaded machine, a sled.
-                </p>
-              </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={plateLoading}
-                onClick={() => onUpdatePrefs(exercise.id, { plateLoading: !plateLoading })}
-                className={cn(
-                  "relative h-6 w-11 shrink-0 rounded-full transition-colors",
-                  plateLoading ? "bg-acid" : "bg-white/15",
-                )}
-              >
-                <span
-                  className={cn(
-                    "block size-5 translate-y-0.5 rounded-full bg-ink transition-transform",
-                    plateLoading ? "translate-x-5" : "translate-x-0.5",
-                  )}
-                />
-              </button>
+          <div className="px-4 py-3.5">
+            <Toggle
+              checked={plateLoading}
+              onChange={(v) => onUpdatePrefs(exercise.id, { plateLoading: v })}
+              label="Plate loaded"
+              description="Calculates plates from bar or sled weight"
+            />
+          </div>
+          {plateLoading && (
+            <div className="flex items-center justify-between gap-3 px-4 py-3.5">
+              <span className="text-[15px] text-[var(--token-text)]">
+                Base weight ({unitLabel})
+              </span>
+              <input
+                type="number"
+                min="0"
+                step="2.5"
+                value={baseWeightKg}
+                aria-label={`Base weight (${unitLabel})`}
+                onChange={(e) =>
+                  onUpdatePrefs(exercise.id, {
+                    baseWeightKg: Math.max(0, Number(e.target.value) || 0),
+                  })
+                }
+                className="h-11 w-24 rounded-[var(--radius-sm)] bg-[var(--token-surface-raised)] px-3 text-right text-[15px] font-medium text-[var(--token-text)] tabular-nums focus-visible:outline-2 focus-visible:outline-[var(--token-accent)]"
+              />
             </div>
+          )}
+        </ListGroup>
 
-            <div className="border-t border-white/[0.06] pt-2.5">
-              <div className="flex items-center justify-between gap-3">
-                <label className="text-[12.5px] font-medium text-chalk">
-                  Base weight ({unitLabel})
-                </label>
-                <input
-                  type="number"
-                  min="0"
-                  step="2.5"
-                  value={baseWeightKg}
-                  onChange={(e) => onUpdatePrefs(exercise.id, { baseWeightKg: Math.max(0, Number(e.target.value) || 0) })}
-                  className="h-8 w-24 rounded-lg border border-white/12 bg-panel-3 px-2.5 text-right font-numeric text-xs text-chalk focus:border-acid/50 focus:outline-none"
-                />
-              </div>
-              <p className="mt-1.5 text-[11.5px] leading-relaxed text-dim">
-                The machine or sled itself, before any plate goes on. 0 if it is all plates. You still log the total weight. This only feeds the plate line under each set.
+        {/* Estimated 1RM */}
+        <div className="rounded-[var(--radius-card)] bg-[var(--token-surface-raised)] p-4 space-y-3">
+          <div className="flex items-center justify-between">
+            <p className="text-[15px] font-semibold text-[var(--token-text)]">Estimated 1RM</p>
+            {stat?.pr ? (
+              <span className="text-[13px] font-medium text-[var(--token-success)] tabular-nums">
+                PR {stat.pr} kg
+              </span>
+            ) : null}
+          </div>
+          <div className="grid grid-cols-3 gap-2.5 items-end">
+            <Input
+              label={`Weight (${unitLabel})`}
+              type="number"
+              min="0"
+              step="0.5"
+              value={calcWeight}
+              onChange={(e) => setCalcWeight(e.target.value)}
+            />
+            <Input
+              label="Reps"
+              type="number"
+              min="1"
+              max="30"
+              value={calcReps}
+              onChange={(e) => setCalcReps(e.target.value)}
+            />
+            <div className="rounded-[var(--radius-md)] bg-[var(--token-surface)] px-3 py-2 text-right">
+              <p className="text-[12px] text-[var(--token-text-secondary)]">Est.</p>
+              <p className="text-[17px] font-semibold text-[var(--token-accent-text)] tabular-nums">
+                {estimated1RM} {unitLabel}
               </p>
             </div>
           </div>
         </div>
 
-        {/* Estimated 1RM (Interactive Epley Calculator) */}
-        <div className="mt-4 rounded-2xl border border-white/[0.08] bg-panel-2 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h4 className="flex items-center gap-1.5 text-[13px] font-semibold text-chalk">
-              <TrendingUp className="size-4 text-acid" /> Estimated 1RM
-            </h4>
-            {stat?.pr ? (
-              <span className="inline-flex items-center gap-1 font-mono text-[11px] text-amber">
-                <Trophy className="size-3" /> Your PR {stat.pr} kg
-              </span>
-            ) : null}
+        {/* How to */}
+        {exercise.instructions.length > 0 && (
+          <div className="rounded-[var(--radius-card)] bg-[var(--token-surface-raised)] p-4">
+            <p className="text-[15px] font-semibold text-[var(--token-text)]">How to</p>
+            <ol className="mt-2.5 space-y-2 text-[15px] leading-relaxed text-[var(--token-text-secondary)]">
+              {exercise.instructions.map((step, idx) => (
+                <li key={idx} className="flex gap-2.5">
+                  <span className="font-semibold text-[var(--token-accent-text)] tabular-nums">
+                    {idx + 1}.
+                  </span>
+                  <span>{step}</span>
+                </li>
+              ))}
+            </ol>
           </div>
-          <div className="mt-3 grid grid-cols-3 gap-2.5">
-            <div>
-              <label className="mb-1 block text-[11px] text-mist">Weight ({unitLabel})</label>
-              <input
-                type="number"
-                min="0"
-                step="0.5"
-                value={calcWeight}
-                onChange={(e) => setCalcWeight(e.target.value)}
-                className="h-9 w-full rounded-xl border border-white/10 bg-panel-3 px-3 font-numeric text-sm text-chalk focus:border-acid/50 focus:outline-none"
-              />
-            </div>
-            <div>
-              <label className="mb-1 block text-[11px] text-mist">Reps</label>
-              <input
-                type="number"
-                min="1"
-                max="30"
-                value={calcReps}
-                onChange={(e) => setCalcReps(e.target.value)}
-                className="h-9 w-full rounded-xl border border-white/10 bg-panel-3 px-3 font-numeric text-sm text-chalk focus:border-acid/50 focus:outline-none"
-              />
-            </div>
-            <div className="rounded-xl border border-acid/25 bg-acid/[0.08] px-3 py-1.5 text-right">
-              <span className="block text-[10px] uppercase tracking-wider text-acid">Estimate</span>
-              <span className="font-display text-lg font-bold text-chalk">
-                {estimated1RM} {unitLabel}
-              </span>
-            </div>
-          </div>
-          <p className="mt-2 text-[11px] text-dim">
-            Epley formula: calculated from one set, not a tested max.
-          </p>
-        </div>
+        )}
 
-        {/* How to numbered instructions */}
-        <div className="mt-4 rounded-2xl border border-white/[0.08] bg-panel-2 p-4">
-          <h4 className="text-[13px] font-semibold text-chalk">How to</h4>
-          <ol className="mt-2.5 space-y-2 text-[13px] leading-relaxed text-mist">
-            {exercise.instructions.map((step, idx) => (
-              <li key={idx} className="flex gap-2.5">
-                <span className="font-numeric font-semibold text-acid">{idx + 1}.</span>
-                <span>{step}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-
-        {/* Suggest a fix for this exercise link */}
-        <div className="mt-3 flex items-center justify-between px-1 text-[12px]">
+        <div className="flex items-center justify-between text-[13px] text-[var(--token-text-secondary)]">
           <a
             href={issueHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex items-center gap-1.5 text-mist underline decoration-white/20 underline-offset-4 hover:text-acid"
+            className="inline-flex min-h-[44px] items-center gap-1.5 hover:text-[var(--token-text)]"
           >
-            <Info className="size-3.5" /> Suggest a fix for this exercise <ExternalLink className="size-3" />
+            Report issue
+            <ExternalLink className="size-3.5" aria-hidden="true" />
           </a>
-          <span className="font-mono text-[10px] text-dim">{MUSCLE_METADATA[exercise.primaryMuscle]?.scientific ?? ""}</span>
+          <span>{MUSCLE_METADATA[exercise.primaryMuscle]?.scientific ?? ""}</span>
         </div>
 
-        {/* Action buttons */}
-        <div className="mt-5 flex flex-wrap gap-2">
-          <button
+        <div className="flex gap-2.5">
+          <Button
             type="button"
+            variant="primary"
+            size="lg"
+            className="flex-1"
             disabled={pending}
+            loading={pending}
             onClick={() => onTrainNow(exercise)}
-            className="press flex flex-1 items-center justify-center gap-2 rounded-full bg-acid py-2.5 text-[14px] font-semibold text-ink"
           >
-            <Play className="size-4 fill-current" />
-            {activeWorkoutId ? "Add to active session" : "Train this now"}
-          </button>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-full bg-panel-2 px-5 py-2.5 text-[14px] font-medium text-chalk"
-          >
+            <Play className="size-4 fill-current" aria-hidden="true" />
+            {activeWorkoutId ? "Add to Session" : "Train"}
+          </Button>
+          <Button type="button" variant="secondary" size="lg" onClick={onClose}>
             Done
-          </button>
+          </Button>
         </div>
       </div>
-    </div>
+    </Sheet>
   );
 }

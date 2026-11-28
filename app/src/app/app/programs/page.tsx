@@ -13,6 +13,8 @@ export default async function ProgramsPage() {
       slugToId={slugPairs}
       activeWorkoutId={ws.activeWorkout?.id ?? null}
       weeklySetsCount={ws.weekSets.length}
+      initialPlan={ws.scheduleState}
+      serverUpdatedAt={ws.scheduleUpdatedAt}
     />
   );
 }

@@ -14,6 +14,12 @@ import {
   type ScheduledDay,
 } from "./adaptive-features";
 import { coachReply, type CoachContext } from "./coach";
+import {
+  computeProgressionHint,
+  generateWarmupRamp,
+  plateBreakdown,
+  suggestNearestLoadableWeight,
+} from "./engine";
 
 describe("Phase 4: Feature Flags Engine", () => {
   it("evaluates default feature flags accurately", () => {
@@ -273,5 +279,140 @@ describe("Phase 4: AI Coach Advanced Intelligence (F2)", () => {
     const form = coachReply("How do I run a form check video?", dummyContext);
     expect(form).toContain("AI Form Check");
     expect(form).toContain("/app/form-check");
+  });
+});
+
+describe("Phase 4.1: Smart Workout Engine — Warm-up Ramp, Plate Calculator & Progression Hint", () => {
+  describe("generateWarmupRamp", () => {
+    it("generates 40/60/80% warm-up sets for barbell working weight", () => {
+      const ramp = generateWarmupRamp(100);
+      expect(ramp).toEqual([
+        { step: 1, pct: 40, weightKg: 40, reps: 8, label: "40% warm-up" },
+        { step: 2, pct: 60, weightKg: 60, reps: 5, label: "60% warm-up" },
+        { step: 3, pct: 80, weightKg: 80, reps: 3, label: "80% warm-up" },
+      ]);
+    });
+
+    it("skips warm-up ramp for bodyweight exercises and non-positive weights", () => {
+      expect(generateWarmupRamp(75, { equipment: "bodyweight" })).toEqual([]);
+      expect(generateWarmupRamp(75, { equipment: "body weight" })).toEqual([]);
+      expect(generateWarmupRamp(0)).toEqual([]);
+    });
+
+    it("respects equipment step sizes and deduplicates light barbell warm-ups", () => {
+      const dbRamp = generateWarmupRamp(20, { equipment: "dumbbell" });
+      expect(dbRamp.map((s) => s.weightKg)).toEqual([8, 12, 16]);
+
+      const lightBarRamp = generateWarmupRamp(30, { equipment: "barbell", barKg: 20 });
+      expect(lightBarRamp.every((s) => s.weightKg >= 20 && s.weightKg < 30)).toBe(true);
+      expect(lightBarRamp.map((s) => s.weightKg)).toEqual([20, 25]);
+    });
+  });
+
+  describe("plateBreakdown & suggestNearestLoadableWeight", () => {
+    it("supports configurable bar weight and standard plates", () => {
+      const res = plateBreakdown(65, 15);
+      expect(res.barKg).toBe(15);
+      expect(res.perSide).toEqual([25]);
+      expect(res.achievableKg).toBe(65);
+      expect(res.isExact).toBe(true);
+      expect(res.nearestLoadableKg).toBe(65);
+    });
+
+    it("suggests nearest loadable weight for impossible barbell targets", () => {
+      const low = plateBreakdown(61, 20);
+      expect(low.isExact).toBe(false);
+      expect(low.achievableKg).toBe(60);
+      expect(low.nearestLoadableKg).toBe(60);
+
+      const high = plateBreakdown(61.5, 20);
+      expect(high.isExact).toBe(false);
+      expect(high.nearestLoadableKg).toBe(62.5);
+
+      expect(suggestNearestLoadableWeight(15, 20)).toBe(20);
+    });
+  });
+
+  describe("computeProgressionHint", () => {
+    it("increments when all working sets hit top of range at RPE <= 8", () => {
+      const hint = computeProgressionHint({
+        workingSets: [
+          { weightKg: 60, reps: 8, rpe: 7.5 },
+          { weightKg: 60, reps: 8, rpe: 8 },
+          { weightKg: 60, reps: 8, rpe: 8 },
+        ],
+        targetRepsMax: 8,
+      });
+      expect(hint).not.toBeNull();
+      expect(hint!.action).toBe("increment");
+      expect(hint!.nextWeightKg).toBe(62.5);
+      expect(hint!.nextReps).toBe(8);
+      expect(hint!.message).toBe("Next time: 62.5 kg × 8");
+    });
+
+    it("drops to targetRepsMin on increment when a double-progression range is given", () => {
+      const hint = computeProgressionHint({
+        workingSets: [
+          { weightKg: 60, reps: 8, rpe: 7.5 },
+          { weightKg: 60, reps: 8, rpe: 8 },
+        ],
+        targetRepsMin: 6,
+        targetRepsMax: 8,
+      });
+      expect(hint!.action).toBe("increment");
+      expect(hint!.nextWeightKg).toBe(62.5);
+      expect(hint!.nextReps).toBe(6);
+      expect(hint!.message).toBe("Next time: 62.5 kg × 6");
+    });
+
+    it("repeats weight when RPE > 8 or when short of target twice in a row", () => {
+      const highRpe = computeProgressionHint({
+        workingSets: [
+          { weightKg: 60, reps: 8, rpe: 9 },
+          { weightKg: 60, reps: 8, rpe: 8.5 },
+        ],
+        targetRepsMax: 8,
+      });
+      expect(highRpe!.action).toBe("repeat");
+      expect(highRpe!.nextWeightKg).toBe(60);
+
+      const shortTwice = computeProgressionHint({
+        workingSets: [
+          { weightKg: 60, reps: 7, rpe: 8 },
+          { weightKg: 60, reps: 6, rpe: 9 },
+        ],
+        targetRepsMax: 8,
+        recentSessions: [{ weightKg: 60, reps: 7, hitTarget: false }],
+      });
+      expect(shortTwice!.action).toBe("repeat");
+      expect(shortTwice!.nextWeightKg).toBe(60);
+      expect(shortTwice!.reason).toContain("twice in a row");
+    });
+
+    it("recommends a 10% deload after 3 consecutive regressing sessions", () => {
+      const hint = computeProgressionHint({
+        workingSets: [{ weightKg: 100, reps: 4, rpe: 9.5 }],
+        targetRepsMin: 5,
+        targetRepsMax: 8,
+        recentSessions: [
+          { weightKg: 100, reps: 8 },
+          { weightKg: 100, reps: 6 },
+          { weightKg: 100, reps: 5 },
+        ],
+      });
+      expect(hint!.action).toBe("deload");
+      expect(hint!.nextWeightKg).toBe(90);
+      expect(hint!.nextReps).toBe(5);
+      expect(hint!.message).toBe("Next time: 90 kg × 5");
+    });
+
+    it("ignores warmup sets and returns null when no working sets exist", () => {
+      expect(
+        computeProgressionHint({
+          workingSets: [{ weightKg: 40, reps: 8, isWarmup: true }],
+          targetRepsMax: 8,
+        }),
+      ).toBeNull();
+    });
   });
 });

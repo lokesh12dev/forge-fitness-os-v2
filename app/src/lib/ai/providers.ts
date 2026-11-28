@@ -3,6 +3,7 @@ import { and, gte, sql } from "drizzle-orm";
 import type { z } from "zod";
 import { db } from "@/db";
 import { aiUsage } from "@/db/schema";
+import { deleteKvKey, getKvJson, setKvJson } from "@/lib/runtime-store";
 import type { AiModule } from "./schemas";
 
 export type AiProviderName = "gemini" | "openai" | "anthropic" | "forge-engine";
@@ -55,9 +56,13 @@ const CIRCUIT_THRESHOLD = 3;
 const CIRCUIT_OPEN_MS = 60_000;
 
 const circuitBreakers = new Map<AiProviderName, CircuitState>();
+const circuitKey = (provider: AiProviderName) => `ai:circuit:${provider}`;
 
 export function resetCircuitBreakers() {
   circuitBreakers.clear();
+  for (const p of ["gemini", "openai", "anthropic", "forge-engine"] as const) {
+    void deleteKvKey(circuitKey(p));
+  }
 }
 
 export function getCircuitState(provider: AiProviderName): CircuitState {
@@ -70,20 +75,40 @@ export function getCircuitState(provider: AiProviderName): CircuitState {
   return st;
 }
 
+export async function hydrateCircuitBreakers(): Promise<void> {
+  const providers: AiProviderName[] = ["gemini", "openai", "anthropic"];
+  await Promise.all(
+    providers.map(async (p) => {
+      const persisted = await getKvJson<CircuitState>(circuitKey(p));
+      if (!persisted) return;
+      if (persisted.openUntil !== null && Date.now() >= persisted.openUntil) {
+        await deleteKvKey(circuitKey(p));
+        circuitBreakers.set(p, { failures: 0, openUntil: null });
+      } else {
+        circuitBreakers.set(p, persisted);
+      }
+    }),
+  );
+}
+
 export function isCircuitOpen(provider: AiProviderName): boolean {
   const st = getCircuitState(provider);
   return st.openUntil !== null && Date.now() < st.openUntil;
 }
 
 export function recordProviderSuccess(provider: AiProviderName) {
-  circuitBreakers.set(provider, { failures: 0, openUntil: null });
+  const next = { failures: 0, openUntil: null };
+  circuitBreakers.set(provider, next);
+  void deleteKvKey(circuitKey(provider));
 }
 
 export function recordProviderFailure(provider: AiProviderName) {
   const cur = getCircuitState(provider);
   const failures = cur.failures + 1;
   const openUntil = failures >= CIRCUIT_THRESHOLD ? Date.now() + CIRCUIT_OPEN_MS : null;
-  circuitBreakers.set(provider, { failures, openUntil });
+  const next = { failures, openUntil };
+  circuitBreakers.set(provider, next);
+  void setKvJson(circuitKey(provider), next, CIRCUIT_OPEN_MS * 2);
 }
 
 export function getProviderHealth(): ProviderHealthStatus {
@@ -376,6 +401,7 @@ export async function generateWithConfiguredProvider(params: {
   baseDelayMs?: number;
 }): Promise<ProviderCompletionResult> {
   const startedAt = Date.now();
+  await hydrateCircuitBreakers();
   const health = getProviderHealth();
   const inTokens = estimateTokens(`${params.systemPrompt}\n${params.userPrompt}`);
 

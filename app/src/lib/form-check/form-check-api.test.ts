@@ -77,7 +77,7 @@ describe("/api/form-check route handler", () => {
   });
 
   it("persists a form-check session via POST and returns it via GET", async () => {
-    const postReq = new Request("http://localhost:3000/api/form-check", {
+    const postReq = new Request("https://forge.test/api/form-check", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -126,7 +126,7 @@ describe("/api/form-check route handler", () => {
   });
 
   it("rejects invalid payloads with 400", async () => {
-    const req = new Request("http://localhost:3000/api/form-check", {
+    const req = new Request("https://forge.test/api/form-check", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ lift: "invalid_lift", score: 150 }),
@@ -136,7 +136,7 @@ describe("/api/form-check route handler", () => {
   });
 
   it("enforces user isolation on DELETE (404 for another user) and allows owner DELETE", async () => {
-    const postReq = new Request("http://localhost:3000/api/form-check", {
+    const postReq = new Request("https://forge.test/api/form-check", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -158,7 +158,7 @@ describe("/api/form-check route handler", () => {
     // Switch to another user
     mockUserRef.current = { ...mockUserRef.current, id: "u-other-user" };
     const otherDelRes = await deleteFormCheck(
-      new Request(`http://localhost:3000/api/form-check?id=${encodeURIComponent(id)}`, {
+      new Request(`https://forge.test/api/form-check?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       }),
     );
@@ -167,7 +167,7 @@ describe("/api/form-check route handler", () => {
     // Switch back to owner
     mockUserRef.current = { ...mockUserRef.current, id: "u-alex" };
     const ownerDelRes = await deleteFormCheck(
-      new Request(`http://localhost:3000/api/form-check?id=${encodeURIComponent(id)}`, {
+      new Request(`https://forge.test/api/form-check?id=${encodeURIComponent(id)}`, {
         method: "DELETE",
       }),
     );

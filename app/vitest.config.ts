@@ -9,5 +9,7 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    fileParallelism: false,
+    exclude: ["**/tests/**", "**/node_modules/**", "**/.next/**"],
   },
 });

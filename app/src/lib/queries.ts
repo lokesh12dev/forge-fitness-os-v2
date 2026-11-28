@@ -1,36 +1,78 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, or } from "drizzle-orm";
 import { db, schema } from "@/db";
-import { dateKey, startOfWeek } from "./date";
+import { closeStaleWorkoutsForUser } from "@/lib/integrity";
+import { DEFAULT_PLAN_STATE, type PlanScheduleState } from "@/lib/plan-store";
+import { dateKeyInTimeZone, startOfWeek } from "./date";
 import { readinessScore } from "./engine";
 
 export async function getWorkspace(userId: string) {
-  const today = dateKey();
-  const [userRows, exercises, workouts, metrics, targets, nutrition, water, prs, posts, users, likes, challenges, gyms, checkins, routines, routineDays, routineExercises, coach, follows, comments] =
-    await Promise.all([
-      db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1),
-      db.select().from(schema.exercises),
-      db.select().from(schema.workouts).where(eq(schema.workouts.userId, userId)).orderBy(desc(schema.workouts.startedAt)),
-      db.select().from(schema.bodyMetrics).where(eq(schema.bodyMetrics.userId, userId)).orderBy(schema.bodyMetrics.date),
-      db.select().from(schema.macroTargets).where(eq(schema.macroTargets.userId, userId)).limit(1),
-      db.select().from(schema.nutritionLogs).where(eq(schema.nutritionLogs.userId, userId)),
-      db.select().from(schema.waterLogs).where(eq(schema.waterLogs.userId, userId)),
-      db.select().from(schema.personalRecords).where(eq(schema.personalRecords.userId, userId)).orderBy(desc(schema.personalRecords.value)),
-      db.select().from(schema.posts).orderBy(desc(schema.posts.createdAt)),
-      db.select().from(schema.users),
-      db.select().from(schema.postLikes).where(eq(schema.postLikes.userId, userId)),
-      db.select().from(schema.challenges),
-      db.select().from(schema.gyms),
-      db.select().from(schema.checkins).orderBy(desc(schema.checkins.createdAt)),
-      db.select().from(schema.routines),
-      db.select().from(schema.routineDays),
-      db.select().from(schema.routineExercises),
-      db.select().from(schema.coachMessages).where(eq(schema.coachMessages.userId, userId)).orderBy(schema.coachMessages.createdAt),
-      db.select().from(schema.follows).where(eq(schema.follows.followerId, userId)),
-      db.select().from(schema.postComments).orderBy(asc(schema.postComments.createdAt)),
-    ]);
+  await closeStaleWorkoutsForUser(userId);
+  const weekStart = startOfWeek();
+
+  const [
+    userRows,
+    exercises,
+    workouts,
+    metrics,
+    targets,
+    nutrition,
+    water,
+    prs,
+    posts,
+    users,
+    likes,
+    challengesRaw,
+    userChallengeRows,
+    gyms,
+    checkins,
+    routines,
+    routineDays,
+    routineExercises,
+    coach,
+    follows,
+    comments,
+    scheduleRows,
+    weekSetsAllUsers,
+  ] = await Promise.all([
+    db.select().from(schema.users).where(eq(schema.users.id, userId)).limit(1),
+    db.select().from(schema.exercises),
+    db.select().from(schema.workouts).where(eq(schema.workouts.userId, userId)).orderBy(desc(schema.workouts.startedAt)),
+    db.select().from(schema.bodyMetrics).where(eq(schema.bodyMetrics.userId, userId)).orderBy(schema.bodyMetrics.date),
+    db.select().from(schema.macroTargets).where(eq(schema.macroTargets.userId, userId)).limit(1),
+    db.select().from(schema.nutritionLogs).where(eq(schema.nutritionLogs.userId, userId)),
+    db.select().from(schema.waterLogs).where(eq(schema.waterLogs.userId, userId)),
+    db.select().from(schema.personalRecords).where(eq(schema.personalRecords.userId, userId)).orderBy(desc(schema.personalRecords.value)),
+    db.select().from(schema.posts).orderBy(desc(schema.posts.createdAt)),
+    db.select().from(schema.users),
+    db.select().from(schema.postLikes).where(eq(schema.postLikes.userId, userId)),
+    db.select().from(schema.challenges),
+    db.select().from(schema.userChallenges).where(eq(schema.userChallenges.userId, userId)),
+    db.select().from(schema.gyms),
+    db.select().from(schema.checkins).orderBy(desc(schema.checkins.createdAt)),
+    db
+      .select()
+      .from(schema.routines)
+      .where(or(eq(schema.routines.ownerId, userId), eq(schema.routines.isPublic, true))),
+    db.select().from(schema.routineDays),
+    db.select().from(schema.routineExercises),
+    db.select().from(schema.coachMessages).where(eq(schema.coachMessages.userId, userId)).orderBy(schema.coachMessages.createdAt),
+    db.select().from(schema.follows).where(eq(schema.follows.followerId, userId)),
+    db.select().from(schema.postComments).orderBy(asc(schema.postComments.createdAt)),
+    db.select().from(schema.userScheduleStates).where(eq(schema.userScheduleStates.userId, userId)).limit(1),
+    db
+      .select({
+        userId: schema.workouts.userId,
+        weightKg: schema.workoutSets.weightKg,
+        reps: schema.workoutSets.reps,
+      })
+      .from(schema.workoutSets)
+      .innerJoin(schema.workouts, eq(schema.workoutSets.workoutId, schema.workouts.id))
+      .where(gte(schema.workoutSets.completedAt, weekStart)),
+  ]);
 
   const user = userRows[0];
   if (!user) throw new Error("User not found");
+  const today = dateKeyInTimeZone(new Date(), user.timezone || "Asia/Kolkata");
 
   const workoutIds = workouts.map((w) => w.id);
   const [workoutExerciseRows, setRows] = await Promise.all([
@@ -42,18 +84,51 @@ export async function getWorkspace(userId: string) {
       : Promise.resolve([]),
   ]);
 
+  const ucMap = new Map(userChallengeRows.map((uc) => [uc.challengeId, uc]));
+  const challenges = challengesRaw.map((c) => {
+    const uc = ucMap.get(c.id);
+    return {
+      ...c,
+      joined: Boolean(uc),
+      joinedAt: uc?.joinedAt ?? null,
+      progress: uc?.progress ?? 0,
+    };
+  });
+
+  const weekVolumeByUserId = new Map<string, number>();
+  for (const row of weekSetsAllUsers) {
+    weekVolumeByUserId.set(
+      row.userId,
+      (weekVolumeByUserId.get(row.userId) ?? 0) + (row.weightKg ?? 0) * (row.reps ?? 0),
+    );
+  }
+
   const exerciseMap = new Map(exercises.map((e) => [e.id, e]));
   const activeWorkout = workouts.find((w) => w.status === "active") ?? null;
   const completedWorkouts = workouts.filter((w) => w.status === "completed");
-  const enrolledRoutine = routines.find((r) => r.enrolled) ?? routines[0] ?? null;
+  const enrolledRoutine =
+    (user.enrolledRoutineId ? routines.find((r) => r.id === user.enrolledRoutineId) : null) ??
+    routines.find((r) => r.ownerId === userId && r.enrolled) ??
+    routines[0] ??
+    null;
   const latestMetric = metrics[metrics.length - 1] ?? null;
   const readiness = readinessScore(latestMetric ?? {});
   const todayNutrition = nutrition.filter((n) => n.date === today);
   const todayWater = water.filter((w) => w.date === today);
 
-  const weekStart = startOfWeek();
   const weekSets = setRows.filter((s) => new Date(s.completedAt) >= weekStart);
   const weekWorkouts = completedWorkouts.filter((w) => new Date(w.startedAt) >= weekStart);
+
+  let scheduleState: PlanScheduleState = DEFAULT_PLAN_STATE;
+  let scheduleUpdatedAt = 0;
+  if (scheduleRows[0]) {
+    try {
+      scheduleState = JSON.parse(scheduleRows[0].stateJson) as PlanScheduleState;
+      scheduleUpdatedAt = new Date(scheduleRows[0].updatedAt).getTime();
+    } catch {
+      scheduleState = DEFAULT_PLAN_STATE;
+    }
+  }
 
   return {
     user,
@@ -90,6 +165,9 @@ export async function getWorkspace(userId: string) {
     readiness_meta: latestMetric,
     weekSets,
     weekWorkouts,
+    weekVolumeByUserId,
+    scheduleState,
+    scheduleUpdatedAt,
     today,
   };
 }
@@ -267,20 +345,16 @@ export function activeChallenge(ws: Workspace) {
 export function leaderboard(ws: Workspace) {
   const myVolume = Math.round(ws.weekSets.reduce((a, s) => a + s.weightKg * s.reps, 0));
   const rows = ws.users
-    .filter((u) => u.id !== ws.user.id)
-    .map((u) => {
-      // Deterministic weekly training volume scaled by user xp and streak
-      const volume = Math.round(u.xp * 0.42 + u.streak * 160 + 2600);
-      return {
-        id: u.id,
-        name: u.name,
-        initials: u.initials,
-        accent: u.accent,
-        streak: u.streak,
-        volume,
-        isMe: false,
-      };
-    });
+    .filter((u) => u.id !== ws.user.id && !u.isDemo && u.privacyVisibility !== "private")
+    .map((u) => ({
+      id: u.id,
+      name: u.name,
+      initials: u.initials,
+      accent: u.accent,
+      streak: u.streak,
+      volume: Math.round(ws.weekVolumeByUserId.get(u.id) ?? 0),
+      isMe: false,
+    }));
   rows.push({
     id: ws.user.id,
     name: ws.user.name,

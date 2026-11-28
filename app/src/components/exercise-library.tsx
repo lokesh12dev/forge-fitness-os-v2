@@ -1,11 +1,25 @@
 "use client";
 
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
-  Check, ChevronDown, ChevronLeft, ChevronUp, LayoutGrid, List, Play, Plus, Search,
-  SlidersHorizontal, Sparkles, Star, TrendingUp, Trophy, User, X, Layers, ScanFace,
+  Camera,
+  Check,
+  ChevronDown,
+  ChevronLeft,
+  ChevronUp,
+  Dumbbell,
+  Layers,
+  LayoutGrid,
+  List,
+  Play,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Sparkles,
+  Star,
+  User,
+  X,
 } from "lucide-react";
 import { cn, titleCase } from "@/lib/utils";
 import {
@@ -14,7 +28,11 @@ import {
   type CatalogExercise,
   type SkillLadderDef,
 } from "@/lib/opengym-catalog";
-import { addExerciseToWorkout, saveBuiltRoutine, startRoutineWorkout } from "@/app/actions";
+import {
+  addExerciseToWorkout,
+  saveBuiltRoutine,
+  startRoutineWorkout,
+} from "@/app/actions";
 import { BodyMap, MUSCLE_METADATA } from "@/components/body-map";
 import { ExerciseMotionDemo } from "@/components/exercise-motion";
 import { ExerciseDetailSheet } from "@/components/exercise-detail-sheet";
@@ -33,8 +51,24 @@ import {
   toggleTerm,
 } from "@/lib/muscle-explorer";
 import type { SessionPick } from "@/lib/session-builder";
-import { loadAllExercisePrefs, saveExercisePrefs, type ExercisePrefs } from "@/lib/own-media-db";
-import { ModuleAiCoach } from "@/components/ai/module-ai-coach";
+import {
+  loadAllExercisePrefs,
+  saveExercisePrefs,
+  type ExercisePrefs,
+} from "@/lib/own-media-db";
+import {
+  Button,
+  ButtonLink,
+  EmptyState,
+  IconButton,
+  Input,
+  ListGroup,
+  ListRow,
+  SegmentedControl,
+  Sheet,
+  Toggle,
+  Toast,
+} from "@/components/ui";
 
 export type ExerciseStat = {
   pr: number | null;
@@ -121,25 +155,23 @@ export function ExerciseLibrary({
   const [selectedEx, setSelectedEx] = useState<CatalogExercise | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
-  // Explorer states (exact openGym MuscleExplorer)
-  const [explorerTerms, setExplorerTerms] = useState<string[]>(initialMuscle ? [initialMuscle] : []);
+  const [explorerTerms, setExplorerTerms] = useState<string[]>(
+    initialMuscle ? [initialMuscle] : [],
+  );
   const [explorerOpenGroup, setExplorerOpenGroup] = useState<string | null>(null);
   const [explorerMatch, setExplorerMatch] = useState<"all" | "any">("all");
   const [showSessionBuilder, setShowSessionBuilder] = useState(false);
 
-  // Persistent client customizations
   const [customExercises, setCustomExercises] = useState<CatalogExercise[]>([]);
   const [favIds, setFavIds] = useState<string[]>([]);
   const [customLadders, setCustomLadders] = useState<SkillLadderDef[]>([]);
   const [exercisePrefs, setExercisePrefs] = useState<Record<string, ExercisePrefs>>({});
 
-  // Custom exercise form
   const [cxName, setCxName] = useState("");
   const [cxMuscle, setCxMuscle] = useState("chest");
   const [cxEq, setCxEq] = useState("barbell");
   const [cxInst, setCxInst] = useState("");
 
-  // Custom ladder form
   const [creatingLadder, setCreatingLadder] = useState(false);
   const [ldName, setLdName] = useState("");
   const [ldSteps, setLdSteps] = useState<string[]>(["ex-push-up", "ex-dips"]);
@@ -153,11 +185,6 @@ export function ExerciseLibrary({
 
   const updateExercisePrefs = (exerciseId: string, patch: ExercisePrefs) => {
     setExercisePrefs(saveExercisePrefs(exerciseId, patch));
-  };
-
-  const flashToast = (msg: string) => {
-    setToastMsg(msg);
-    setTimeout(() => setToastMsg((cur) => (cur === msg ? null : cur)), 2800);
   };
 
   const fullCatalog = useMemo(
@@ -196,7 +223,12 @@ export function ExerciseLibrary({
   const filtered = useMemo(() => {
     const ql = q.trim().toLowerCase();
     const list = fullCatalog.filter((e) => {
-      if (onlyMyGym && equipment.length && !equipment.includes(e.equipment) && e.equipment !== "bodyweight") {
+      if (
+        onlyMyGym &&
+        equipment.length &&
+        !equipment.includes(e.equipment) &&
+        e.equipment !== "bodyweight"
+      ) {
         return false;
       }
       if (bodyPart && e.bodyPart !== bodyPart) return false;
@@ -228,7 +260,17 @@ export function ExerciseLibrary({
       }
       return a.name.localeCompare(b.name);
     });
-  }, [fullCatalog, onlyMyGym, equipment, bodyPart, eqFilter, catFilter, q, favIds, exercisePrefs]);
+  }, [
+    fullCatalog,
+    onlyMyGym,
+    equipment,
+    bodyPart,
+    eqFilter,
+    catFilter,
+    q,
+    favIds,
+    exercisePrefs,
+  ]);
 
   const explorerLit = useMemo(() => shownMuscles(explorerTerms), [explorerTerms]);
 
@@ -236,7 +278,12 @@ export function ExerciseLibrary({
     const counts: Record<string, number> = {};
     for (const m of OG_MUSCLES) counts[m] = 0;
     for (const e of fullCatalog) {
-      if (onlyMyGym && equipment.length && !equipment.includes(e.equipment) && e.equipment !== "bodyweight") {
+      if (
+        onlyMyGym &&
+        equipment.length &&
+        !equipment.includes(e.equipment) &&
+        e.equipment !== "bodyweight"
+      ) {
         continue;
       }
       const hit = ogMusclesOf(e);
@@ -251,7 +298,12 @@ export function ExerciseLibrary({
     if (!explorerTerms.length) return [];
     const ql = q.trim().toLowerCase();
     const hits = fullCatalog.filter((e) => {
-      if (onlyMyGym && equipment.length && !equipment.includes(e.equipment) && e.equipment !== "bodyweight") {
+      if (
+        onlyMyGym &&
+        equipment.length &&
+        !equipment.includes(e.equipment) &&
+        e.equipment !== "bodyweight"
+      ) {
         return false;
       }
       if (bodyPart && e.bodyPart !== bodyPart) return false;
@@ -276,11 +328,26 @@ export function ExerciseLibrary({
       if (explorerTerms.length === 1 && !groupOfTerm(explorerTerms[0])) {
         return 0;
       }
-      return termsWeight(ogMusclesOf(b), explorerTerms) - termsWeight(ogMusclesOf(a), explorerTerms);
+      return (
+        termsWeight(ogMusclesOf(b), explorerTerms) -
+        termsWeight(ogMusclesOf(a), explorerTerms)
+      );
     });
-  }, [fullCatalog, explorerTerms, explorerMatch, q, bodyPart, eqFilter, onlyMyGym, equipment, favIds, exercisePrefs]);
+  }, [
+    fullCatalog,
+    explorerTerms,
+    explorerMatch,
+    q,
+    bodyPart,
+    eqFilter,
+    onlyMyGym,
+    equipment,
+    favIds,
+    exercisePrefs,
+  ]);
 
-  const activeFilterCount = (eqFilter ? 1 : 0) + (catFilter ? 1 : 0) + (onlyMyGym ? 1 : 0);
+  const activeFilterCount =
+    (eqFilter ? 1 : 0) + (catFilter ? 1 : 0) + (onlyMyGym ? 1 : 0);
   const narrowed = !!(q.trim() || bodyPart || activeFilterCount);
 
   const handleAddToWorkout = (ex: CatalogExercise) => {
@@ -291,10 +358,16 @@ export function ExerciseLibrary({
           exerciseId: ex.id,
           customExercise:
             ex.source === "custom"
-              ? { name: ex.name, primaryMuscle: ex.primaryMuscle, equipment: ex.equipment, category: ex.category, instructions: ex.instructions }
+              ? {
+                  name: ex.name,
+                  primaryMuscle: ex.primaryMuscle,
+                  equipment: ex.equipment,
+                  category: ex.category,
+                  instructions: ex.instructions,
+                }
               : undefined,
         });
-        flashToast(`Added ${ex.name} to your active workout.`);
+        setToastMsg(`Added ${ex.name}`);
       });
       return;
     }
@@ -312,7 +385,13 @@ export function ExerciseLibrary({
             rpeTarget: 8,
             customExercise:
               ex.source === "custom"
-                ? { name: ex.name, primaryMuscle: ex.primaryMuscle, equipment: ex.equipment, category: ex.category, instructions: ex.instructions }
+                ? {
+                    name: ex.name,
+                    primaryMuscle: ex.primaryMuscle,
+                    equipment: ex.equipment,
+                    category: ex.category,
+                    instructions: ex.instructions,
+                  }
                 : undefined,
           },
         ],
@@ -377,7 +456,7 @@ export function ExerciseLibrary({
         })),
       });
       setShowSessionBuilder(false);
-      if (res.ok) flashToast(`Saved as "${title}".`);
+      if (res.ok) setToastMsg(`Saved "${title}"`);
     });
   };
 
@@ -390,14 +469,28 @@ export function ExerciseLibrary({
       name: clean,
       primaryMuscle: cxMuscle,
       secondaryMuscles: [],
-      bodyPart: cxMuscle === "chest" ? "chest" : cxMuscle === "back" || cxMuscle === "lats" ? "back" : "waist",
+      bodyPart:
+        cxMuscle === "chest"
+          ? "chest"
+          : cxMuscle === "back" || cxMuscle === "lats"
+            ? "back"
+            : "waist",
       equipment: cxEq,
       category: "strength",
-      pattern: cxMuscle === "chest" ? "horizontal_push" : cxMuscle === "lats" ? "vertical_pull" : cxMuscle === "quads" ? "squat" : "hinge",
+      pattern:
+        cxMuscle === "chest"
+          ? "horizontal_push"
+          : cxMuscle === "lats"
+            ? "vertical_pull"
+            : cxMuscle === "quads"
+              ? "squat"
+              : "hinge",
       unilateral: false,
       difficulty: "intermediate",
-      instructions: cxInst.trim() ? cxInst.split("\n").filter(Boolean) : [`Perform ${clean} with steady tempo and full control.`],
-      cues: [`Keep tension focused on ${MUSCLE_METADATA[cxMuscle]?.name ?? cxMuscle}.`],
+      instructions: cxInst.trim()
+        ? cxInst.split("\n").filter(Boolean)
+        : [`Perform ${clean} with steady tempo and full control.`],
+      cues: [`Keep tension on ${MUSCLE_METADATA[cxMuscle]?.name ?? cxMuscle}.`],
       tempo: "2-0-1",
       popularity: 80,
       muscleWeights: { [cxMuscle]: 1 },
@@ -412,16 +505,16 @@ export function ExerciseLibrary({
     setCxInst("");
     setShowCustomModal(false);
     setSelectedEx(newEx);
-    flashToast(`Created custom exercise "${clean}".`);
+    setToastMsg(`Created "${clean}"`);
   };
 
   const handleSaveCustomLadder = () => {
-    const clean = ldName.trim() || "Custom Skill Ladder";
+    const clean = ldName.trim() || "Custom Ladder";
     if (ldSteps.length < 2) return;
     const nextLadder: SkillLadderDef = {
       id: `own-${Date.now().toString(36)}`,
       name: clean,
-      description: "Your custom bodyweight progression chain.",
+      description: "Custom bodyweight progression chain.",
       steps: ldSteps,
     };
     const next = [nextLadder, ...customLadders];
@@ -431,79 +524,67 @@ export function ExerciseLibrary({
     } catch {}
     setCreatingLadder(false);
     setLdName("");
-    flashToast(`Saved skill ladder "${clean}".`);
+    setToastMsg(`Saved "${clean}"`);
   };
 
   const displayedList = mode === "muscles" ? explorerResults : filtered;
   const trainedSet = new Set(trainedIds);
 
   return (
-    <div className="space-y-4">
-      {/* Header matching openGym/#/library and openGym/#/muscles */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <div className="flex items-start gap-3">
+    <div className="space-y-8">
+      <header className="flex flex-wrap items-end justify-between gap-4">
+        <div className="flex items-center gap-3">
           {mode === "muscles" && (
-            <button
+            <IconButton
               type="button"
+              variant="surface"
+              aria-label="Back to exercises"
               onClick={() => setMode("library")}
-              aria-label="Back to Exercises"
-              className="press mt-1 grid size-9 shrink-0 place-items-center rounded-full bg-panel-2 text-chalk hover:bg-panel-3"
             >
-              <ChevronLeft className="size-5" />
-            </button>
+              <ChevronLeft className="size-5" aria-hidden="true" />
+            </IconButton>
           )}
           <div>
-            <h1 className="font-display text-[32px] font-semibold leading-tight tracking-tight text-chalk">
-              {mode === "muscles" ? "Explore muscles" : "Exercises"}
+            <h1 className="text-[var(--font-large-title-size)] font-bold leading-[var(--font-large-title-leading)] tracking-[var(--font-large-title-tracking)] text-[var(--token-text)]">
+              {mode === "muscles" ? "Muscles" : "Exercises"}
             </h1>
-            <p className="mt-0.5 text-[13.5px] text-mist">
+            <p className="mt-1 text-[15px] text-[var(--token-text-secondary)] tabular-nums">
               {mode === "muscles"
-                ? "Choose a muscle to see exercises that train it, or build a session from it."
-                : `${FULL_EXERCISE_CATALOG.length.toLocaleString()} animated exercises${customExercises.length ? ` + ${customExercises.length} of your own` : ""}`}
+                ? "Pick a muscle to filter or build a session"
+                : `${FULL_EXERCISE_CATALOG.length.toLocaleString()} exercises${customExercises.length ? ` + ${customExercises.length} custom` : ""}`}
             </p>
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <button
+          <Button
             type="button"
+            variant={mode === "muscles" ? "primary" : "secondary"}
+            size="md"
             onClick={() => setMode(mode === "muscles" ? "library" : "muscles")}
-            className={cn(
-              "press inline-flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-medium transition-colors",
-              mode === "muscles"
-                ? "bg-acid text-ink"
-                : "bg-acid/16 text-acid hover:bg-acid/24",
-            )}
           >
-            <User className="size-3.5" />
-            {mode === "muscles" ? "All exercises" : "By muscle"}
-          </button>
-          <button
+            <User className="size-4" aria-hidden="true" />
+            {mode === "muscles" ? "Library" : "Muscles"}
+          </Button>
+          <Button
             type="button"
+            variant="secondary"
+            size="md"
             onClick={() => setShowLaddersModal(true)}
-            className="press inline-flex items-center gap-1.5 rounded-full bg-acid/16 px-3.5 py-2 text-[13px] font-medium text-acid hover:bg-acid/24"
           >
-            <Layers className="size-3.5" />
+            <Layers className="size-4" aria-hidden="true" />
             Ladders
-          </button>
-          <Link
-            href="/app/form-check"
-            className="press inline-flex items-center gap-1.5 rounded-full bg-panel-2 px-3.5 py-2 text-[13px] font-medium text-chalk hover:bg-panel-3"
-          >
-            <ScanFace className="size-3.5 text-mist" />
-            Form check
-          </Link>
+          </Button>
+          <ButtonLink href="/app/form-check" variant="secondary" size="md">
+            <Camera className="size-4" aria-hidden="true" />
+            Form Check
+          </ButtonLink>
         </div>
-      </div>
+      </header>
 
-      <ModuleAiCoach
-        module="exercise"
-        hints={selectedEx ? { selectedExerciseId: selectedEx.id, selectedExerciseName: selectedEx.name } : undefined}
-      />
-
-      {/* Interactive Muscle Explorer Mode matching openGym/#/muscles */}
+      {/* Muscle Explorer */}
       {mode === "muscles" && (
-        <div className="rounded-[22px] border border-white/[0.08] bg-panel p-5">
+        <section className="rounded-[var(--radius-card)] bg-[var(--token-surface)] p-5 shadow-[var(--shadow-card)] space-y-4">
           <BodyMap
             interactive
             openGymSlugs
@@ -518,12 +599,13 @@ export function ExerciseLibrary({
             svgHeightClass="max-h-[260px]"
           />
 
-          {/* Row 1: 6 Muscle Groups */}
-          <div className="mt-4 flex flex-wrap gap-1.5" role="group" aria-label="Muscle groups">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Muscle groups">
             {OG_MUSCLE_GROUPS.map((g) => {
               const single = g.muscles.length === 1;
               const term = groupTerm(g.id);
-              const on = single ? explorerTerms.includes(g.muscles[0]) : explorerTerms.includes(term);
+              const on = single
+                ? explorerTerms.includes(g.muscles[0])
+                : explorerTerms.includes(term);
               const expanded = explorerOpenGroup === g.id;
               return (
                 <button
@@ -542,20 +624,29 @@ export function ExerciseLibrary({
                     setShown(40);
                   }}
                   className={cn(
-                    "press inline-flex items-center gap-1 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors",
-                    on ? "bg-acid text-ink" : "bg-panel-2 text-mist hover:text-chalk",
+                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-colors",
+                    on
+                      ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                      : "bg-[var(--token-surface-raised)] text-[var(--token-text)]",
                   )}
                 >
                   <span>{g.name}</span>
-                  {!single && (expanded ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />)}
+                  {!single &&
+                    (expanded ? (
+                      <ChevronUp className="size-3.5" aria-hidden="true" />
+                    ) : (
+                      <ChevronDown className="size-3.5" aria-hidden="true" />
+                    ))}
                 </button>
               );
             })}
           </div>
 
-          {/* Row 2: Individual Muscles (open group or all 21) with counts */}
-          <div className="mt-2 flex flex-wrap gap-1.5">
-            {(OG_MUSCLE_GROUPS.find((g) => g.id === explorerOpenGroup)?.muscles ?? OG_MUSCLES).map((m) => {
+          <div className="flex flex-wrap gap-1.5">
+            {(
+              OG_MUSCLE_GROUPS.find((g) => g.id === explorerOpenGroup)?.muscles ??
+              OG_MUSCLES
+            ).map((m) => {
               const on = explorerTerms.includes(m);
               return (
                 <button
@@ -568,12 +659,14 @@ export function ExerciseLibrary({
                     setShown(40);
                   }}
                   className={cn(
-                    "press inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-medium transition-colors",
-                    on ? "bg-acid text-ink" : "bg-panel-2 text-mist hover:text-chalk",
+                    "inline-flex min-h-[44px] items-center gap-1.5 rounded-full px-3.5 text-[13px] font-medium transition-colors",
+                    on
+                      ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                      : "bg-[var(--token-surface-raised)] text-[var(--token-text-secondary)]",
                   )}
                 >
                   <span>{OG_MUSCLE_NAME[m] ?? m}</span>
-                  <span className={cn("font-numeric text-[11px]", on ? "text-ink/75" : "text-dim")}>
+                  <span className="tabular-nums opacity-75">
                     {explorerCounts[m] ?? 0}
                   </span>
                 </button>
@@ -582,84 +675,78 @@ export function ExerciseLibrary({
           </div>
 
           {explorerTerms.length > 1 && (
-            <div className="mt-3 grid grid-cols-2 rounded-xl bg-panel-2 p-1">
-              <button
-                type="button"
-                onClick={() => {
-                  setExplorerMatch("all");
-                  setShown(40);
-                }}
-                className={cn(
-                  "rounded-lg py-1.5 text-[12.5px] font-medium",
-                  explorerMatch === "all" ? "bg-panel-3 text-chalk" : "text-mist",
-                )}
-              >
-                All of them
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  setExplorerMatch("any");
-                  setShown(40);
-                }}
-                className={cn(
-                  "rounded-lg py-1.5 text-[12.5px] font-medium",
-                  explorerMatch === "any" ? "bg-panel-3 text-chalk" : "text-mist",
-                )}
-              >
-                Any of them
-              </button>
-            </div>
+            <SegmentedControl
+              label="Match mode"
+              value={explorerMatch}
+              onChange={(val) => {
+                setExplorerMatch(val as "all" | "any");
+                setShown(40);
+              }}
+              options={[
+                { value: "all", label: "All selected" },
+                { value: "any", label: "Any selected" },
+              ]}
+            />
           )}
 
           {explorerTerms.length > 0 && (
-            <button
+            <Button
               type="button"
+              variant="primary"
+              size="lg"
+              fullWidth
               onClick={() => setShowSessionBuilder(true)}
-              className="press mt-3.5 flex w-full items-center justify-center gap-2 rounded-2xl bg-acid py-3 text-[14.5px] font-semibold text-ink hover:brightness-105"
             >
-              <Sparkles className="size-4" />
-              Build a session
-            </button>
+              <Sparkles className="size-4" aria-hidden="true" />
+              Build Session
+            </Button>
           )}
-        </div>
+        </section>
       )}
 
       {mode === "muscles" && explorerTerms.length > 0 && (
-        <div className="flex items-center justify-between gap-2 px-1 pt-1">
-          <h4 className="text-[14px] font-semibold text-chalk">
-            Exercises for {explorerTerms.map(termDisplayName).join(explorerMatch === "all" ? " + " : " / ")}
-          </h4>
-          <button
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-[17px] font-semibold text-[var(--token-text)]">
+            {explorerTerms
+              .map(termDisplayName)
+              .join(explorerMatch === "all" ? " + " : " / ")}
+          </h2>
+          <Button
             type="button"
+            variant="ghost"
+            size="md"
             onClick={() => {
               setExplorerTerms([]);
               setExplorerOpenGroup(null);
               setEqFilter("");
               setShown(40);
             }}
-            className="text-[13px] font-medium text-mist hover:text-chalk"
           >
-            Clear selection
-          </button>
+            Clear
+          </Button>
         </div>
       )}
 
-      {/* Search Bar + Layout Toggle matching library.png */}
-      <div className="flex items-center gap-2">
-        <div className="flex h-11 flex-1 items-center gap-2.5 rounded-2xl border border-white/[0.08] bg-panel px-3.5 focus-within:border-white/25">
-          <Search className="size-4 shrink-0 text-dim" />
+      {/* Search + Layout toggle */}
+      <div className="flex items-center gap-2.5">
+        <div className="relative flex-1">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-[var(--token-text-tertiary)]"
+            aria-hidden="true"
+          />
           <input
+            type="search"
             value={q}
             onChange={(e) => {
               setQ(e.target.value);
               setShown(40);
             }}
-            placeholder="Search…"
-            className="min-w-0 flex-1 bg-transparent text-[14.5px] text-chalk placeholder:text-dim focus:outline-none"
+            placeholder="Search exercises"
+            aria-label="Search exercises"
+            className="h-12 w-full rounded-[var(--radius-md)] bg-[var(--token-surface)] pl-10 pr-20 text-[15px] text-[var(--token-text)] placeholder:text-[var(--token-text-tertiary)] focus-visible:outline-2 focus-visible:outline-[var(--token-accent)]"
           />
           {narrowed && (
-            <span className="rounded-full bg-panel-3 px-2.5 py-0.5 font-numeric text-[12px] font-semibold text-mist">
+            <span className="absolute right-12 top-1/2 -translate-y-1/2 rounded-full bg-[var(--token-surface-raised)] px-2.5 py-0.5 text-[12px] font-medium text-[var(--token-text-secondary)] tabular-nums">
               {displayedList.length}
             </span>
           )}
@@ -671,61 +758,62 @@ export function ExerciseLibrary({
                 setShown(40);
               }}
               aria-label="Clear search"
-              className="grid size-6 place-items-center rounded-full bg-panel-3 text-mist hover:text-chalk"
+              className="absolute right-1 top-1/2 grid size-11 -translate-y-1/2 place-items-center text-[var(--token-text-secondary)] hover:text-[var(--token-text)]"
             >
-              <X className="size-3.5" />
+              <X className="size-4" aria-hidden="true" />
             </button>
           )}
         </div>
 
-        <button
+        <IconButton
           type="button"
+          variant="surface"
+          aria-label={viewLayout === "list" ? "Switch to grid" : "Switch to list"}
           onClick={() => setViewLayout((v) => (v === "list" ? "grid" : "list"))}
-          aria-label="Toggle layout"
-          className="press grid size-11 shrink-0 place-items-center rounded-2xl border border-white/[0.08] bg-panel text-mist hover:text-chalk"
         >
-          {viewLayout === "list" ? <LayoutGrid className="size-4.5" /> : <List className="size-4.5" />}
-        </button>
+          {viewLayout === "list" ? (
+            <LayoutGrid className="size-5" aria-hidden="true" />
+          ) : (
+            <List className="size-5" aria-hidden="true" />
+          )}
+        </IconButton>
       </div>
 
-      {/* Single Filter Row matching library.png */}
+      {/* Filter Pills */}
       {mode === "library" && (
         <div className="flex items-center gap-2 overflow-x-auto pb-1 no-scrollbar">
           <button
             type="button"
             onClick={() => setShowFiltersModal(true)}
             className={cn(
-              "press inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors",
-              activeFilterCount ? "bg-panel-3 text-chalk" : "bg-panel text-mist hover:text-chalk",
+              "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-colors",
+              activeFilterCount
+                ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                : "bg-[var(--token-surface)] text-[var(--token-text)]",
             )}
           >
-            <SlidersHorizontal className="size-3.5" />
-            Filters
-            {activeFilterCount > 0 && (
-              <span className="grid size-4 place-items-center rounded-full bg-acid text-[10px] font-bold text-ink">
-                {activeFilterCount}
-              </span>
-            )}
+            <SlidersHorizontal className="size-3.5" aria-hidden="true" />
+            Filters{activeFilterCount > 0 ? ` (${activeFilterCount})` : ""}
           </button>
 
           {eqFilter && (
             <button
               type="button"
               onClick={() => setEqFilter("")}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-panel-3 px-3 py-1.5 text-[13px] font-medium text-chalk"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--token-surface-raised)] px-3.5 text-[13px] font-medium text-[var(--token-text)]"
             >
               {titleCase(eqFilter)}
-              <X className="size-3" />
+              <X className="size-3.5" aria-hidden="true" />
             </button>
           )}
           {catFilter && (
             <button
               type="button"
               onClick={() => setCatFilter("")}
-              className="inline-flex shrink-0 items-center gap-1 rounded-full bg-panel-3 px-3 py-1.5 text-[13px] font-medium text-chalk"
+              className="inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full bg-[var(--token-surface-raised)] px-3.5 text-[13px] font-medium text-[var(--token-text)]"
             >
               {titleCase(catFilter)}
-              <X className="size-3" />
+              <X className="size-3.5" aria-hidden="true" />
             </button>
           )}
 
@@ -735,439 +823,573 @@ export function ExerciseLibrary({
               <button
                 key={bp.key}
                 type="button"
+                aria-pressed={on}
                 onClick={() => {
                   setBodyPart(on ? "" : bp.key);
                   setShown(40);
                 }}
                 className={cn(
-                  "press inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors",
-                  on ? "bg-panel-3 text-chalk" : "bg-panel text-mist hover:text-chalk",
+                  "inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full px-4 text-[13px] font-medium transition-colors",
+                  on
+                    ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                    : "bg-[var(--token-surface)] text-[var(--token-text-secondary)] hover:text-[var(--token-text)]",
                 )}
               >
                 {bp.label}
-                {on && <X className="size-3 text-mist" />}
               </button>
             );
           })}
         </div>
       )}
 
-      {/* Results container */}
+      {/* Results */}
       {mode === "muscles" && !explorerTerms.length ? (
-        <div className="rounded-2xl border border-white/[0.06] bg-panel p-8 text-center text-[14px] text-mist">
-          Choose a muscle to see exercises that train it.
-        </div>
+        <EmptyState
+          icon={<Dumbbell className="size-7" aria-hidden="true" />}
+          title="Pick a muscle"
+          line="Select any muscle above to see matching exercises."
+        />
+      ) : displayedList.length === 0 ? (
+        <EmptyState
+          icon={<Search className="size-7" aria-hidden="true" />}
+          title="No matches"
+          line="Try another search or reset your active filters."
+          actionLabel="Reset Filters"
+          onAction={() => {
+            setQ("");
+            setBodyPart("");
+            setEqFilter("");
+            setCatFilter("");
+            setOnlyMyGym(false);
+          }}
+        />
       ) : (
         <div
           className={cn(
             viewLayout === "grid"
-              ? "grid grid-cols-1 gap-2.5 md:grid-cols-2"
-              : "overflow-hidden rounded-[20px] border border-white/[0.07] bg-panel divide-y divide-white/[0.06]",
+              ? "grid grid-cols-1 gap-3 md:grid-cols-2"
+              : "",
           )}
         >
-          {/* Create your own exercise row matching Screenshot 2 */}
-          {mode === "library" && (
-            <button
-              type="button"
-              onClick={() => setShowCustomModal(true)}
-              className={cn(
-                "press flex w-full items-center gap-3.5 px-4 py-3 text-left transition-colors hover:bg-panel-2",
-                viewLayout === "grid" && "rounded-2xl border border-white/[0.08] bg-panel",
+          {viewLayout === "list" ? (
+            <ListGroup>
+              {mode === "library" && (
+                <ListRow
+                  leading={<Plus className="size-5 text-[var(--token-accent)]" aria-hidden="true" />}
+                  title="New Exercise"
+                  subtitle="Create your own movement"
+                  onClick={() => setShowCustomModal(true)}
+                  chevron
+                />
               )}
-            >
-              <div className="grid size-12 shrink-0 place-items-center rounded-xl bg-panel-2 text-mist">
-                <Plus className="size-5" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <p className="text-[14.5px] font-medium text-chalk">Create your own exercise</p>
-                <p className="truncate text-[12.5px] text-mist">name + body part, and a photo or video if you like</p>
-              </div>
-              <Plus className="size-4 shrink-0 text-dim" />
-            </button>
-          )}
-
-          {displayedList.slice(0, shown).map((ex) => {
-            const st = stats[ex.id];
-            const isFav = favIds.includes(ex.id);
-            return (
-              <div
-                key={ex.id}
-                className={cn(
-                  "flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-panel-2",
-                  viewLayout === "grid" && "rounded-2xl border border-white/[0.08] bg-panel",
-                )}
-              >
+              {displayedList.slice(0, shown).map((ex) => {
+                const st = stats[ex.id];
+                const isFav = favIds.includes(ex.id);
+                return (
+                  <div key={ex.id} className="flex items-center gap-2 pr-3">
+                    <div className="min-w-0 flex-1">
+                      <ListRow
+                        leading={
+                          <ExerciseMotionDemo
+                            openGymId={ex.openGymId}
+                            pattern={ex.pattern}
+                            equipment={ex.equipment}
+                            primaryMuscle={ex.primaryMuscle}
+                            secondaryMuscles={ex.secondaryMuscles}
+                            muscleWeights={ex.muscleWeights}
+                            name={ex.name}
+                            size="sm"
+                          />
+                        }
+                        title={ex.name}
+                        subtitle={`${isFav ? "★ · " : ""}${ex.targetName ?? MUSCLE_METADATA[ex.primaryMuscle]?.name ?? titleCase(ex.primaryMuscle)} · ${titleCase(ex.equipment)}`}
+                        trailing={
+                          st?.pr != null && st.pr > 0 ? (
+                            <span className="text-[13px] font-semibold text-[var(--token-success)] tabular-nums">
+                              {st.pr} kg
+                            </span>
+                          ) : undefined
+                        }
+                        onClick={() => setSelectedEx(ex)}
+                      />
+                    </div>
+                    <IconButton
+                      type="button"
+                      variant="surface"
+                      aria-label={`Add ${ex.name}`}
+                      disabled={pending}
+                      onClick={() => handleAddToWorkout(ex)}
+                    >
+                      <Plus className="size-4" aria-hidden="true" />
+                    </IconButton>
+                  </div>
+                );
+              })}
+            </ListGroup>
+          ) : (
+            <>
+              {mode === "library" && (
                 <button
                   type="button"
-                  onClick={() => setSelectedEx(ex)}
-                  className="flex min-w-0 flex-1 items-center gap-3 text-left"
+                  onClick={() => setShowCustomModal(true)}
+                  className="flex min-h-[76px] items-center gap-3 rounded-[var(--radius-card)] bg-[var(--token-surface)] p-4 text-left shadow-[var(--shadow-card)] transition-colors hover:bg-[var(--token-surface-raised)]"
                 >
-                  <ExerciseMotionDemo
-                    openGymId={ex.openGymId}
-                    pattern={ex.pattern}
-                    equipment={ex.equipment}
-                    primaryMuscle={ex.primaryMuscle}
-                    secondaryMuscles={ex.secondaryMuscles}
-                    muscleWeights={ex.muscleWeights}
-                    name={ex.name}
-                    size="sm"
-                  />
+                  <span className="grid size-11 shrink-0 place-items-center rounded-[var(--radius-sm)] bg-[var(--token-surface-raised)] text-[var(--token-accent)]">
+                    <Plus className="size-5" aria-hidden="true" />
+                  </span>
                   <div className="min-w-0 flex-1">
-                    <p className="flex items-center gap-1.5 truncate text-[14.5px] font-medium text-chalk">
-                      {isFav && <Star className="size-3.5 shrink-0 fill-amber text-amber" />}
-                      <span className="truncate">{ex.name}</span>
+                    <p className="text-[17px] font-medium text-[var(--token-text)]">
+                      New Exercise
                     </p>
-                    <p className="truncate text-[12.5px] text-mist">
-                      {mode === "muscles" && explorerLit.length > 0
-                        ? `${explorerLit.some((m) => ogMusclesOf(ex)[m] >= 1) ? "Primary target" : "Also trains"} · `
-                        : ""}
-                      {ex.targetName ?? MUSCLE_METADATA[ex.primaryMuscle]?.name ?? titleCase(ex.primaryMuscle)} · {titleCase(ex.equipment)}
+                    <p className="text-[13px] text-[var(--token-text-secondary)]">
+                      Create your own movement
                     </p>
                   </div>
                 </button>
-
-                {st?.pr != null && st.pr > 0 && (
-                  <span className="rounded-lg bg-acid/14 px-2 py-0.5 font-numeric text-[12px] font-semibold text-acid">
-                    {st.pr}
-                  </span>
-                )}
-
-                <button
-                  type="button"
-                  disabled={pending}
-                  onClick={() => handleAddToWorkout(ex)}
-                  aria-label={`Add ${ex.name}`}
-                  title={activeWorkoutId ? "Add to active session" : "Start session with this movement"}
-                  className="press grid size-8 shrink-0 place-items-center rounded-full bg-panel-2 text-mist hover:bg-acid hover:text-ink"
-                >
-                  <Plus className="size-4" />
-                </button>
-              </div>
-            );
-          })}
-
-          {displayedList.length === 0 && (
-            <div className="col-span-full p-10 text-center">
-              <p className="text-[15px] font-medium text-chalk">No matching exercises</p>
-              <button
-                type="button"
-                onClick={() => {
-                  setQ("");
-                  setBodyPart("");
-                  setEqFilter("");
-                  setCatFilter("");
-                  setOnlyMyGym(false);
-                }}
-                className="mt-3 rounded-full bg-panel-2 px-4 py-1.5 text-[13px] font-medium text-acid"
-              >
-                Clear filters
-              </button>
-            </div>
+              )}
+              {displayedList.slice(0, shown).map((ex) => {
+                const st = stats[ex.id];
+                const isFav = favIds.includes(ex.id);
+                return (
+                  <div
+                    key={ex.id}
+                    className="flex items-center gap-3 rounded-[var(--radius-card)] bg-[var(--token-surface)] p-3.5 shadow-[var(--shadow-card)]"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => setSelectedEx(ex)}
+                      className="flex min-h-[44px] min-w-0 flex-1 items-center gap-3 text-left"
+                    >
+                      <ExerciseMotionDemo
+                        openGymId={ex.openGymId}
+                        pattern={ex.pattern}
+                        equipment={ex.equipment}
+                        primaryMuscle={ex.primaryMuscle}
+                        secondaryMuscles={ex.secondaryMuscles}
+                        muscleWeights={ex.muscleWeights}
+                        name={ex.name}
+                        size="sm"
+                      />
+                      <div className="min-w-0 flex-1">
+                        <p className="flex items-center gap-1.5 truncate text-[15px] font-medium text-[var(--token-text)]">
+                          {isFav && (
+                            <Star
+                              className="size-3.5 shrink-0 fill-[var(--token-warning)] text-[var(--token-warning)]"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span className="truncate">{ex.name}</span>
+                        </p>
+                        <p className="truncate text-[13px] text-[var(--token-text-secondary)]">
+                          {ex.targetName ??
+                            MUSCLE_METADATA[ex.primaryMuscle]?.name ??
+                            titleCase(ex.primaryMuscle)}{" "}
+                          · {titleCase(ex.equipment)}
+                          {st?.pr ? ` · ${st.pr} kg` : ""}
+                        </p>
+                      </div>
+                    </button>
+                    <IconButton
+                      type="button"
+                      variant="surface"
+                      aria-label={`Add ${ex.name}`}
+                      disabled={pending}
+                      onClick={() => handleAddToWorkout(ex)}
+                    >
+                      <Plus className="size-4" aria-hidden="true" />
+                    </IconButton>
+                  </div>
+                );
+              })}
+            </>
           )}
         </div>
       )}
 
       {displayedList.length > shown && (
-        <button
+        <Button
           type="button"
+          variant="secondary"
+          size="lg"
+          fullWidth
           onClick={() => setShown((s) => s + 40)}
-          className="press w-full rounded-2xl border border-white/[0.08] bg-panel py-3 text-[13.5px] font-medium text-chalk hover:bg-panel-2"
         >
-          Show more ({displayedList.length - shown} remaining)
-        </button>
-      )}
-
-      {/* Toast confirmation */}
-      {toastMsg && (
-        <div className="fixed bottom-24 left-1/2 z-[80] -translate-x-1/2 rounded-full border border-white/15 bg-panel-3 px-4 py-2 text-[13px] font-medium text-chalk shadow-2xl md:bottom-8">
-          {toastMsg}
-        </div>
+          Show More ({displayedList.length - shown})
+        </Button>
       )}
 
       {/* Filters Sheet */}
-      {showFiltersModal && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 p-0 backdrop-blur-sm sm:items-center sm:p-4">
-          <div className="w-full max-w-lg rounded-t-3xl border border-white/10 bg-panel p-5 sm:rounded-3xl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-xl font-semibold text-chalk">Filters</h3>
-              <button type="button" onClick={() => setShowFiltersModal(false)} className="grid size-8 place-items-center rounded-full bg-panel-2 text-mist">
-                <X className="size-4" />
-              </button>
-            </div>
+      <Sheet
+        open={showFiltersModal}
+        onClose={() => setShowFiltersModal(false)}
+        title="Filters"
+      >
+        <div className="space-y-5">
+          <div className="rounded-[var(--radius-card)] bg-[var(--token-surface-raised)] p-4">
+            <Toggle
+              checked={onlyMyGym}
+              onChange={setOnlyMyGym}
+              label="Only my equipment"
+              description={`${equipment.length} saved in You`}
+            />
+          </div>
 
-            <div className="mt-4 space-y-4">
-              <div className="flex items-center justify-between rounded-2xl bg-panel-2 px-4 py-3">
-                <div>
-                  <p className="text-[14px] font-medium text-chalk">Only equipment I have</p>
-                  <p className="text-[12px] text-mist">{equipment.length} equipment types enabled in Settings</p>
-                </div>
+          <div>
+            <p className="mb-2 text-[13px] font-medium text-[var(--token-text-secondary)]">
+              Type
+            </p>
+            <div className="flex flex-wrap gap-1.5">
+              <button
+                type="button"
+                onClick={() => setCatFilter("")}
+                className={cn(
+                  "min-h-[44px] rounded-full px-4 text-[13px] font-medium",
+                  !catFilter
+                    ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                    : "bg-[var(--token-surface-raised)] text-[var(--token-text-secondary)]",
+                )}
+              >
+                All
+              </button>
+              {categoryOptions.map((cat) => (
                 <button
+                  key={cat}
                   type="button"
-                  onClick={() => setOnlyMyGym((v) => !v)}
-                  className={cn("h-7 w-12 rounded-full p-1 transition-colors", onlyMyGym ? "bg-acid" : "bg-panel-3")}
+                  onClick={() => setCatFilter(catFilter === cat ? "" : cat)}
+                  className={cn(
+                    "min-h-[44px] rounded-full px-4 text-[13px] font-medium",
+                    catFilter === cat
+                      ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                      : "bg-[var(--token-surface-raised)] text-[var(--token-text-secondary)]",
+                  )}
                 >
-                  <span className={cn("block size-5 rounded-full bg-ink transition-transform", onlyMyGym ? "translate-x-5" : "translate-x-0")} />
+                  {titleCase(cat)}
                 </button>
-              </div>
-
-              <div>
-                <p className="mb-2 text-[12px] font-medium text-mist">Exercise type</p>
-                <div className="flex flex-wrap gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setCatFilter("")}
-                    className={cn("rounded-full px-3 py-1.5 text-[12.5px]", !catFilter ? "bg-acid font-semibold text-ink" : "bg-panel-2 text-mist")}
-                  >
-                    Any type
-                  </button>
-                  {categoryOptions.map((cat) => (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCatFilter(catFilter === cat ? "" : cat)}
-                      className={cn("rounded-full px-3 py-1.5 text-[12.5px]", catFilter === cat ? "bg-acid font-semibold text-ink" : "bg-panel-2 text-mist")}
-                    >
-                      {titleCase(cat)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              <div>
-                <p className="mb-2 text-[12px] font-medium text-mist">Equipment</p>
-                <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto">
-                  <button
-                    type="button"
-                    onClick={() => setEqFilter("")}
-                    className={cn("rounded-full px-3 py-1.5 text-[12.5px]", !eqFilter ? "bg-acid font-semibold text-ink" : "bg-panel-2 text-mist")}
-                  >
-                    Any equipment
-                  </button>
-                  {equipmentOptions.map((eq) => (
-                    <button
-                      key={eq}
-                      type="button"
-                      onClick={() => setEqFilter(eqFilter === eq ? "" : eq)}
-                      className={cn("rounded-full px-3 py-1.5 text-[12.5px]", eqFilter === eq ? "bg-acid font-semibold text-ink" : "bg-panel-2 text-mist")}
-                    >
-                      {titleCase(eq)}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-5 flex gap-2">
-              <button
-                type="button"
-                onClick={() => {
-                  setEqFilter("");
-                  setCatFilter("");
-                  setOnlyMyGym(false);
-                }}
-                className="flex-1 rounded-full bg-panel-2 py-2.5 text-[13.5px] font-medium text-mist hover:text-chalk"
-              >
-                Reset
-              </button>
-              <button
-                type="button"
-                onClick={() => setShowFiltersModal(false)}
-                className="flex-1 rounded-full bg-acid py-2.5 text-[13.5px] font-semibold text-ink"
-              >
-                Show {filtered.length} exercises
-              </button>
+              ))}
             </div>
           </div>
-        </div>
-      )}
 
-      {/* Skill Ladders Modal matching openGym Ladders */}
-      {showLaddersModal && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4">
-          <div className="max-h-[88vh] w-full max-w-2xl overflow-y-auto rounded-t-3xl border border-white/10 bg-panel p-5 sm:rounded-3xl">
-            <div className="flex items-center justify-between">
-              <div>
-                <h3 className="font-display text-2xl font-semibold text-chalk">Skill ladders</h3>
-                <p className="mt-0.5 text-[13px] text-mist">Bodyweight progression chains from foundational control up to elite mastery.</p>
-              </div>
-              <button type="button" onClick={() => setShowLaddersModal(false)} className="grid size-8 place-items-center rounded-full bg-panel-2 text-mist">
-                <X className="size-4" />
+          <div>
+            <p className="mb-2 text-[13px] font-medium text-[var(--token-text-secondary)]">
+              Equipment
+            </p>
+            <div className="flex max-h-48 flex-wrap gap-1.5 overflow-y-auto">
+              <button
+                type="button"
+                onClick={() => setEqFilter("")}
+                className={cn(
+                  "min-h-[44px] rounded-full px-4 text-[13px] font-medium",
+                  !eqFilter
+                    ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                    : "bg-[var(--token-surface-raised)] text-[var(--token-text-secondary)]",
+                )}
+              >
+                All
               </button>
+              {equipmentOptions.map((eq) => (
+                <button
+                  key={eq}
+                  type="button"
+                  onClick={() => setEqFilter(eqFilter === eq ? "" : eq)}
+                  className={cn(
+                    "min-h-[44px] rounded-full px-4 text-[13px] font-medium",
+                    eqFilter === eq
+                      ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                      : "bg-[var(--token-surface-raised)] text-[var(--token-text-secondary)]",
+                  )}
+                >
+                  {titleCase(eq)}
+                </button>
+              ))}
             </div>
+          </div>
 
-            <div className="mt-4 space-y-3">
-              {[...customLadders, ...SKILL_LADDERS].map((ladder) => {
-                let reached = -1;
-                ladder.steps.forEach((sid, i) => {
-                  if (trainedSet.has(sid)) reached = i;
-                });
-                const nextIdx = Math.min(ladder.steps.length - 1, reached + 1);
-                const nextEx = catalogById.get(ladder.steps[nextIdx]);
+          <div className="flex gap-2.5">
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              className="flex-1"
+              onClick={() => {
+                setEqFilter("");
+                setCatFilter("");
+                setOnlyMyGym(false);
+              }}
+            >
+              Reset
+            </Button>
+            <Button
+              type="button"
+              variant="primary"
+              size="lg"
+              className="flex-1"
+              onClick={() => setShowFiltersModal(false)}
+            >
+              Show ({filtered.length})
+            </Button>
+          </div>
+        </div>
+      </Sheet>
 
-                return (
-                  <div key={ladder.id} className="rounded-2xl border border-white/[0.08] bg-panel-2 p-4">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <h4 className="text-[16px] font-semibold text-chalk">{ladder.name}</h4>
-                      <span className="text-[12px] text-mist">
-                        {reached < 0 ? "Not started" : reached >= ladder.steps.length - 1 ? "Top rung reached" : `Rung ${reached + 1} of ${ladder.steps.length}`}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-[12.5px] text-mist">{ladder.description}</p>
+      {/* Skill Ladders Sheet */}
+      <Sheet
+        open={showLaddersModal}
+        onClose={() => setShowLaddersModal(false)}
+        title="Skill Ladders"
+      >
+        <div className="space-y-4">
+          {[...customLadders, ...SKILL_LADDERS].map((ladder) => {
+            let reached = -1;
+            ladder.steps.forEach((sid, i) => {
+              if (trainedSet.has(sid)) reached = i;
+            });
+            const nextIdx = Math.min(ladder.steps.length - 1, reached + 1);
+            const nextEx = catalogById.get(ladder.steps[nextIdx]);
 
-                    <ol className="mt-3 space-y-1.5">
-                      {ladder.steps.map((stepId, idx) => {
-                        const ex = catalogById.get(stepId);
-                        if (!ex) return null;
-                        const state = idx <= reached ? "done" : idx === nextIdx ? "next" : "todo";
-                        return (
-                          <li key={stepId}>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                setShowLaddersModal(false);
-                                setSelectedEx(ex);
-                              }}
-                              className="flex w-full items-center gap-2.5 rounded-xl px-2.5 py-1.5 text-left hover:bg-white/[0.05]"
-                            >
-                              <span
-                                className={cn(
-                                  "grid size-5 shrink-0 place-items-center rounded-full text-[11px] font-bold",
-                                  state === "done"
-                                    ? "bg-mint text-ink"
-                                    : state === "next"
-                                      ? "bg-acid text-ink"
-                                      : "bg-panel-3 text-mist",
-                                )}
-                              >
-                                {state === "done" ? <Check className="size-3" /> : idx + 1}
-                              </span>
-                              <span className={cn("flex-1 text-[13.5px]", state === "done" ? "text-mist line-through" : "font-medium text-chalk")}>
-                                {ex.name}
-                              </span>
-                              {state === "next" && (
-                                <span className="rounded-full bg-acid/16 px-2.5 py-0.5 text-[11px] font-semibold text-acid">
-                                  {reached < 0 ? "Start here" : "Next up"}
-                                </span>
-                              )}
-                            </button>
-                          </li>
-                        );
-                      })}
-                    </ol>
+            return (
+              <div
+                key={ladder.id}
+                className="rounded-[var(--radius-card)] bg-[var(--token-surface-raised)] p-4 space-y-3"
+              >
+                <div className="flex items-baseline justify-between gap-2">
+                  <p className="text-[17px] font-semibold text-[var(--token-text)]">
+                    {ladder.name}
+                  </p>
+                  <span className="text-[13px] text-[var(--token-text-secondary)] tabular-nums">
+                    {reached < 0
+                      ? "0"
+                      : reached + 1}
+                    /{ladder.steps.length}
+                  </span>
+                </div>
+                <p className="text-[13px] text-[var(--token-text-secondary)]">
+                  {ladder.description}
+                </p>
 
-                    {nextEx && (
-                      <button
-                        type="button"
+                <ListGroup>
+                  {ladder.steps.map((stepId, idx) => {
+                    const ex = catalogById.get(stepId);
+                    if (!ex) return null;
+                    const state =
+                      idx <= reached ? "done" : idx === nextIdx ? "next" : "todo";
+                    return (
+                      <ListRow
+                        key={stepId}
+                        leading={
+                          <span
+                            className={cn(
+                              "grid size-6 place-items-center rounded-full text-[12px] font-semibold",
+                              state === "done"
+                                ? "bg-[var(--token-success)] text-[var(--token-accent-on-fill)]"
+                                : state === "next"
+                                  ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                                  : "bg-[var(--token-surface-raised)] text-[var(--token-text-secondary)]",
+                            )}
+                          >
+                            {state === "done" ? (
+                              <Check className="size-3.5" aria-hidden="true" />
+                            ) : (
+                              idx + 1
+                            )}
+                          </span>
+                        }
+                        title={ex.name}
+                        subtitle={state === "done" ? "Completed" : undefined}
+                        trailing={
+                          state === "next" ? (
+                            <span className="text-[13px] font-medium text-[var(--token-accent-text)]">
+                              Next
+                            </span>
+                          ) : undefined
+                        }
                         onClick={() => {
                           setShowLaddersModal(false);
-                          handleAddToWorkout(nextEx);
+                          setSelectedEx(ex);
                         }}
-                        className="press mt-3 inline-flex items-center gap-1.5 rounded-full bg-acid/16 px-3.5 py-1.5 text-[12.5px] font-semibold text-acid hover:bg-acid/24"
-                      >
-                        <Play className="size-3 fill-current" />
-                        Train {nextEx.name}
-                      </button>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-
-            {creatingLadder ? (
-              <div className="mt-4 rounded-2xl border border-acid/25 bg-panel-2 p-4">
-                <h4 className="text-[15px] font-semibold text-chalk">Make your own ladder</h4>
-                <input
-                  value={ldName}
-                  onChange={(e) => setLdName(e.target.value)}
-                  placeholder="Ladder name (e.g. Ring Muscle-Up)"
-                  className="mt-2.5 w-full rounded-xl border border-white/10 bg-panel px-3 py-2 text-[13.5px] text-chalk"
-                />
-                <p className="mt-2 text-[12px] text-mist">Selected rungs ({ldSteps.length}): {ldSteps.map((s) => catalogById.get(s)?.name ?? s).join(" -> ")}</p>
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {["ex-push-up", "ex-dips", "ex-pull-up", "ex-plank", "ex-goblet-squat", "ex-overhead-press"].map((id) => {
-                    const ex = catalogById.get(id);
-                    if (!ex) return null;
-                    const active = ldSteps.includes(id);
-                    return (
-                      <button
-                        key={id}
-                        type="button"
-                        onClick={() => setLdSteps((cur) => (active ? cur.filter((x) => x !== id) : [...cur, id]))}
-                        className={cn("rounded-full px-2.5 py-1 text-[11.5px]", active ? "bg-acid text-ink font-medium" : "bg-panel text-mist")}
-                      >
-                        {ex.name}
-                      </button>
+                      />
                     );
                   })}
-                </div>
-                <div className="mt-3 flex gap-2">
-                  <button type="button" onClick={() => setCreatingLadder(false)} className="rounded-full bg-panel px-4 py-1.5 text-[12.5px] text-mist">Cancel</button>
-                  <button type="button" onClick={handleSaveCustomLadder} className="rounded-full bg-acid px-4 py-1.5 text-[12.5px] font-semibold text-ink">Save ladder</button>
-                </div>
-              </div>
-            ) : (
-              <button
-                type="button"
-                onClick={() => setCreatingLadder(true)}
-                className="press mt-4 flex w-full items-center justify-center gap-1.5 rounded-2xl bg-panel-2 py-3 text-[13.5px] font-medium text-acid hover:bg-panel-3"
-              >
-                <Plus className="size-4" />
-                Make your own ladder
-              </button>
-            )}
-          </div>
-        </div>
-      )}
+                </ListGroup>
 
-      {/* Create Custom Exercise Modal */}
-      {showCustomModal && (
-        <div className="fixed inset-0 z-[70] flex items-end justify-center bg-black/75 backdrop-blur-sm sm:items-center sm:p-4">
-          <div className="w-full max-w-md rounded-t-3xl border border-white/10 bg-panel p-5 sm:rounded-3xl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-display text-xl font-semibold text-chalk">New exercise</h3>
-              <button type="button" onClick={() => setShowCustomModal(false)} className="grid size-8 place-items-center rounded-full bg-panel-2 text-mist">
-                <X className="size-4" />
-              </button>
-            </div>
-            <div className="mt-4 space-y-3">
-              <input
-                value={cxName}
-                onChange={(e) => setCxName(e.target.value)}
-                placeholder="Exercise name (e.g. Belt Squat)"
-                className="w-full rounded-xl border border-white/10 bg-panel-2 px-3.5 py-2.5 text-[14px] text-chalk"
-              />
-              <div className="grid grid-cols-2 gap-2">
-                <select value={cxMuscle} onChange={(e) => setCxMuscle(e.target.value)} className="rounded-xl border border-white/10 bg-panel-2 px-3 py-2 text-[13px] text-chalk">
-                  {EXPLORER_MUSCLES.map((m) => (
-                    <option key={m.key} value={m.key}>{m.label}</option>
-                  ))}
-                </select>
-                <select value={cxEq} onChange={(e) => setCxEq(e.target.value)} className="rounded-xl border border-white/10 bg-panel-2 px-3 py-2 text-[13px] text-chalk">
-                  {["barbell", "dumbbell", "machine", "cable", "bodyweight", "kettlebell", "bands"].map((eq) => (
-                    <option key={eq} value={eq}>{titleCase(eq)}</option>
-                  ))}
-                </select>
+                {nextEx && (
+                  <Button
+                    type="button"
+                    variant="secondary"
+                    size="md"
+                    fullWidth
+                    onClick={() => {
+                      setShowLaddersModal(false);
+                      handleAddToWorkout(nextEx);
+                    }}
+                  >
+                    <Play className="size-4 fill-current" aria-hidden="true" />
+                    Train {nextEx.name}
+                  </Button>
+                )}
               </div>
-              <textarea
-                rows={3}
-                value={cxInst}
-                onChange={(e) => setCxInst(e.target.value)}
-                placeholder="Optional step-by-step instructions (one per line)..."
-                className="w-full rounded-xl border border-white/10 bg-panel-2 p-3 text-[13px] text-chalk"
+            );
+          })}
+
+          {creatingLadder ? (
+            <div className="rounded-[var(--radius-card)] bg-[var(--token-surface-raised)] p-4 space-y-3">
+              <Input
+                label="Ladder name"
+                value={ldName}
+                onChange={(e) => setLdName(e.target.value)}
+                placeholder="e.g. Ring Muscle-Up"
               />
-              <button
-                type="button"
-                onClick={handleSaveCustomExercise}
-                className="press w-full rounded-full bg-acid py-2.5 text-[14px] font-semibold text-ink"
+              <p className="text-[13px] text-[var(--token-text-secondary)]">
+                Steps: {ldSteps.map((s) => catalogById.get(s)?.name ?? s).join(" -> ")}
+              </p>
+              <div className="flex flex-wrap gap-1.5">
+                {[
+                  "ex-push-up",
+                  "ex-dips",
+                  "ex-pull-up",
+                  "ex-plank",
+                  "ex-goblet-squat",
+                  "ex-overhead-press",
+                ].map((id) => {
+                  const ex = catalogById.get(id);
+                  if (!ex) return null;
+                  const active = ldSteps.includes(id);
+                  return (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() =>
+                        setLdSteps((cur) =>
+                          active ? cur.filter((x) => x !== id) : [...cur, id],
+                        )
+                      }
+                      className={cn(
+                        "min-h-[44px] rounded-full px-3.5 text-[13px] font-medium",
+                        active
+                          ? "bg-[var(--token-accent-fill)] text-[var(--token-accent-on-fill)]"
+                          : "bg-[var(--token-surface)] text-[var(--token-text-secondary)]",
+                      )}
+                    >
+                      {ex.name}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="md"
+                  className="flex-1"
+                  onClick={() => setCreatingLadder(false)}
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  variant="primary"
+                  size="md"
+                  className="flex-1"
+                  onClick={handleSaveCustomLadder}
+                >
+                  Save
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="secondary"
+              size="lg"
+              fullWidth
+              onClick={() => setCreatingLadder(true)}
+            >
+              <Plus className="size-4" aria-hidden="true" />
+              New Ladder
+            </Button>
+          )}
+        </div>
+      </Sheet>
+
+      {/* Custom Exercise Sheet */}
+      <Sheet
+        open={showCustomModal}
+        onClose={() => setShowCustomModal(false)}
+        title="New Exercise"
+      >
+        <div className="space-y-4">
+          <Input
+            label="Name"
+            value={cxName}
+            onChange={(e) => setCxName(e.target.value)}
+            placeholder="e.g. Belt Squat"
+          />
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="mb-1.5 block text-[13px] font-medium text-[var(--token-text-secondary)]">
+                Muscle
+              </label>
+              <select
+                value={cxMuscle}
+                onChange={(e) => setCxMuscle(e.target.value)}
+                className="h-12 w-full rounded-[var(--radius-md)] bg-[var(--token-surface-raised)] px-3 text-[15px] text-[var(--token-text)] focus-visible:outline-2 focus-visible:outline-[var(--token-accent)]"
               >
-                Save exercise
-              </button>
+                {EXPLORER_MUSCLES.map((m) => (
+                  <option key={m.key} value={m.key}>
+                    {m.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div>
+              <label className="mb-1.5 block text-[13px] font-medium text-[var(--token-text-secondary)]">
+                Equipment
+              </label>
+              <select
+                value={cxEq}
+                onChange={(e) => setCxEq(e.target.value)}
+                className="h-12 w-full rounded-[var(--radius-md)] bg-[var(--token-surface-raised)] px-3 text-[15px] text-[var(--token-text)] focus-visible:outline-2 focus-visible:outline-[var(--token-accent)]"
+              >
+                {[
+                  "barbell",
+                  "dumbbell",
+                  "machine",
+                  "cable",
+                  "bodyweight",
+                  "kettlebell",
+                  "bands",
+                ].map((eq) => (
+                  <option key={eq} value={eq}>
+                    {titleCase(eq)}
+                  </option>
+                ))}
+              </select>
             </div>
           </div>
+          <div>
+            <label className="mb-1.5 block text-[13px] font-medium text-[var(--token-text-secondary)]">
+              Instructions
+            </label>
+            <textarea
+              rows={3}
+              value={cxInst}
+              onChange={(e) => setCxInst(e.target.value)}
+              placeholder="Optional cues (one per line)"
+              className="w-full rounded-[var(--radius-md)] bg-[var(--token-surface-raised)] p-3 text-[15px] text-[var(--token-text)] placeholder:text-[var(--token-text-tertiary)] focus-visible:outline-2 focus-visible:outline-[var(--token-accent)]"
+            />
+          </div>
+          <Button
+            type="button"
+            variant="primary"
+            size="lg"
+            fullWidth
+            disabled={!cxName.trim()}
+            onClick={handleSaveCustomExercise}
+          >
+            Save
+          </Button>
         </div>
-      )}
+      </Sheet>
 
-      {/* OpenGym Session Builder Modal (Session for Shoulders, etc.) */}
       {showSessionBuilder && explorerTerms.length > 0 && (
         <SessionBuilderModal
           terms={explorerTerms}
@@ -1184,7 +1406,6 @@ export function ExerciseLibrary({
         />
       )}
 
-      {/* Rich OpenGym Exercise Detail Sheet (Screenshot 1) */}
       {selectedEx && (
         <ExerciseDetailSheet
           exercise={selectedEx}
@@ -1202,6 +1423,8 @@ export function ExerciseLibrary({
           }}
         />
       )}
+
+      <Toast message={toastMsg} tone="success" onDismiss={() => setToastMsg(null)} />
     </div>
   );
 }

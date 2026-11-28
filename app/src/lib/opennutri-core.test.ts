@@ -57,4 +57,18 @@ describe("OpenNutriTracker Core Engine & Meal Imagery", () => {
     expect(scaled.protein).toBe(10.5);
     expect(ONT_RECIPES.length).toBeGreaterThanOrEqual(7);
   });
+
+  it("returns distinct photos for Tandoori Chicken Tikka, Homestyle Chicken Curry, Chicken Dum Biryani, and Kanda Poha with Peanuts", () => {
+    const dishes = [
+      "Tandoori Chicken Tikka",
+      "Homestyle Chicken Curry",
+      "Chicken Dum Biryani",
+      "Kanda Poha with Peanuts",
+    ];
+    const urls = dishes.map((dish) => resolveFoodPhoto(dish).imageUrl);
+    for (const url of urls) {
+      expect(url).toMatch(/^\/nutri-meals\/.+\.jpg$/);
+    }
+    expect(new Set(urls).size).toBe(dishes.length);
+  });
 });

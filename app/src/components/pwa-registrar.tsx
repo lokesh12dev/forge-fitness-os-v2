@@ -1,0 +1,21 @@
+"use client";
+
+import { useEffect } from "react";
+
+export function PwaRegistrar() {
+  useEffect(() => {
+    if (typeof window === "undefined" || !("serviceWorker" in navigator)) return;
+    if (process.env.NODE_ENV !== "production") return;
+
+    navigator.serviceWorker
+      .register("/sw.js", {
+        scope: "/",
+        updateViaCache: "none",
+      })
+      .catch(() => {
+        /* ignore registration failure in restricted WebViews */
+      });
+  }, []);
+
+  return null;
+}

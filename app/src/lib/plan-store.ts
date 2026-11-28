@@ -34,6 +34,7 @@ export interface PlanScheduleState {
   dayNotes: Record<string, string>;
   activeProgrammeId: string;
   routines: PlanRoutine[];
+  updatedAt?: number;
 }
 
 export const PLAN_STATE_STORAGE_KEY = "forge_plan_state_v1";
@@ -118,10 +119,56 @@ export function loadPlanState(): PlanScheduleState {
 }
 
 export function savePlanState(state: PlanScheduleState) {
+  const stamped: PlanScheduleState = {
+    ...state,
+    updatedAt: state.updatedAt ?? Date.now(),
+  };
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(PLAN_STATE_STORAGE_KEY, JSON.stringify(state));
+    localStorage.setItem(PLAN_STATE_STORAGE_KEY, JSON.stringify(stamped));
   } catch {}
+}
+
+/**
+ * Resolves offline localStorage cache vs DB server state.
+ * Server wins whenever `serverUpdatedAt >= localUpdatedAt` (or no valid local state exists).
+ */
+export function resolvePlanStateConflict(
+  localState: PlanScheduleState | null,
+  localUpdatedAt: number,
+  serverState: PlanScheduleState | null,
+  serverUpdatedAt: number,
+): PlanScheduleState {
+  if (!serverState && !localState) return DEFAULT_PLAN_STATE;
+  if (!serverState) return localState!;
+  if (!localState) return { ...serverState, updatedAt: serverUpdatedAt };
+  if (serverUpdatedAt >= localUpdatedAt) {
+    return { ...serverState, updatedAt: serverUpdatedAt };
+  }
+  return { ...localState, updatedAt: localUpdatedAt };
+}
+
+export async function syncPlanStateToServer(state: PlanScheduleState): Promise<PlanScheduleState | null> {
+  const stamped = { ...state, updatedAt: state.updatedAt ?? Date.now() };
+  savePlanState(stamped);
+  if (typeof window === "undefined" || typeof fetch !== "function") return stamped;
+  try {
+    const res = await fetch("/api/schedule", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ state: stamped, clientUpdatedAt: stamped.updatedAt }),
+    });
+    if (!res.ok) return stamped;
+    const json = (await res.json()) as { conflictResolvedBy?: string; state?: PlanScheduleState; updatedAt?: number };
+    if (json.conflictResolvedBy === "server" && json.state) {
+      const winner = { ...json.state, updatedAt: json.updatedAt ?? Date.now() };
+      savePlanState(winner);
+      return winner;
+    }
+    return stamped;
+  } catch {
+    return stamped;
+  }
 }
 
 export function getScheduledRoutinesForDate(

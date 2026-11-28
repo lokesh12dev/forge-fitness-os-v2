@@ -8,7 +8,7 @@ import {
   Send, Share2, Sparkles, Trophy, Users, X, Zap,
 } from "lucide-react";
 import { addComment, checkIn, createPost, toggleFollow, toggleLike } from "@/app/actions";
-import { Avatar, Badge, Button, IconButton } from "@/components/ui";
+import { Avatar, Badge, Button, IconButton } from "@/components/legacy-ui";
 import { ShareCardModal } from "@/components/share-card-modal";
 import { relativeTime } from "@/lib/date";
 import { cn } from "@/lib/utils";

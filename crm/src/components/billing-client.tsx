@@ -508,7 +508,7 @@ export function BillingClient(props: {
           rows={displayedRows}
           columns={invoiceColumns}
           rowKey={(r) => r.id}
-          exportHref={`/api/export/invoices${props.activeBranchId ? `?branchId=${encodeURIComponent(props.activeBranchId)}` : ""}`}
+          exportHref={`/crm/api/export/invoices${props.activeBranchId ? `?branchId=${encodeURIComponent(props.activeBranchId)}` : ""}`}
         />
       )}
 

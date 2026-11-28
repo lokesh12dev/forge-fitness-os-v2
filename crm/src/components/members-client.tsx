@@ -245,7 +245,7 @@ export function MembersDirectoryClient({
   ];
 
   const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
-  const exportUrl = `/api/export/members${activeBranchId ? `?branchId=${encodeURIComponent(activeBranchId)}` : ""}`;
+  const exportUrl = `/crm/api/export/members${activeBranchId ? `?branchId=${encodeURIComponent(activeBranchId)}` : ""}`;
 
   return (
     <div className="space-y-6">

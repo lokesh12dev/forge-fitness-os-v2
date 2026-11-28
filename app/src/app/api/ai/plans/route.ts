@@ -19,21 +19,21 @@ import { computePlanDiff, validatePlanSemantically } from "@/lib/ai/semantic-val
 
 const rid = (prefix: string) => `${prefix}_${randomUUID().slice(0, 12)}`;
 
-function ensureExerciseExistsSync(
+async function ensureExerciseExists(
   tx: Parameters<Parameters<typeof db.transaction>[0]>[0],
   exerciseId: string,
   fallbackName?: string,
 ) {
-  const found = tx
+  const found = await tx
     .select({ id: schema.exercises.id })
     .from(schema.exercises)
     .where(eq(schema.exercises.id, exerciseId))
-    .limit(1)
-    .all();
+    .limit(1);
   if (found.length > 0) return exerciseId;
 
   const catalogEx = CATALOG_BY_ID.get(exerciseId) ?? CATALOG_BY_ID.get(resolveCatalogId(exerciseId));
-  tx.insert(schema.exercises)
+  await tx
+    .insert(schema.exercises)
     .values(
       catalogEx
         ? {
@@ -69,8 +69,7 @@ function ensureExerciseExistsSync(
             popularity: 50,
           },
     )
-    .onConflictDoNothing()
-    .run();
+    .onConflictDoNothing();
   return exerciseId;
 }
 
@@ -256,36 +255,32 @@ export async function POST(req: Request) {
     const nextTitle = body.action === "duplicate_plan" ? `${source.title} (Copy)` : source.title;
     const nextPlanJson = JSON.stringify({ ...parsedPlan, title: nextTitle });
 
-    db.transaction((tx) => {
-      tx.insert(schema.aiPlans)
-        .values({
-          id: newId,
-          userId: user.id,
-          module: source.module,
-          title: nextTitle,
-          version: nextVersion,
-          currentVersionId: verId,
-          parentPlanId: source.id,
-          provider: source.provider,
-          status: "draft",
-          planJson: nextPlanJson,
-          createdAt: new Date(),
-          appliedAt: null,
-        })
-        .run();
-      tx.insert(schema.aiPlanVersions)
-        .values({
-          id: verId,
-          planId: newId,
-          versionNo: 1,
-          payloadJson: nextPlanJson,
-          schemaVersion: "2.0",
-          changeSummary: body.action === "restore_plan" ? `Restored from "${source.title}"` : `Duplicated from "${source.title}"`,
-          createdBy: "user",
-          createdAt: new Date(),
-          appliedAt: null,
-        })
-        .run();
+    await db.transaction(async (tx) => {
+      await tx.insert(schema.aiPlans).values({
+        id: newId,
+        userId: user.id,
+        module: source.module,
+        title: nextTitle,
+        version: nextVersion,
+        currentVersionId: verId,
+        parentPlanId: source.id,
+        provider: source.provider,
+        status: "draft",
+        planJson: nextPlanJson,
+        createdAt: new Date(),
+        appliedAt: null,
+      });
+      await tx.insert(schema.aiPlanVersions).values({
+        id: verId,
+        planId: newId,
+        versionNo: 1,
+        payloadJson: nextPlanJson,
+        schemaVersion: "2.0",
+        changeSummary: body.action === "restore_plan" ? `Restored from "${source.title}"` : `Duplicated from "${source.title}"`,
+        createdBy: "user",
+        createdAt: new Date(),
+        appliedAt: null,
+      });
     });
 
     return NextResponse.json({
@@ -299,12 +294,12 @@ export async function POST(req: Request) {
 
   if (body.action === "apply_cross_sync") {
     const cs = body.crossSync;
-    db.transaction((tx) => {
+    await db.transaction(async (tx) => {
       if (cs.goalUpdate) {
-        tx.update(schema.users).set({ goal: cs.goalUpdate }).where(eq(schema.users.id, user.id)).run();
+        await tx.update(schema.users).set({ goal: cs.goalUpdate }).where(eq(schema.users.id, user.id));
       }
       if (cs.calorieTarget || cs.proteinTarget) {
-        const cur = tx.select().from(schema.macroTargets).where(eq(schema.macroTargets.userId, user.id)).limit(1).all()[0];
+        const [cur] = await tx.select().from(schema.macroTargets).where(eq(schema.macroTargets.userId, user.id)).limit(1);
         const nextTargets = {
           calories: cs.calorieTarget ?? cur?.calories ?? 2600,
           protein: cs.proteinTarget ?? cur?.protein ?? 170,
@@ -313,9 +308,9 @@ export async function POST(req: Request) {
           waterMl: cs.waterTargetMl ?? cur?.waterMl ?? 3200,
         };
         if (cur) {
-          tx.update(schema.macroTargets).set(nextTargets).where(eq(schema.macroTargets.userId, user.id)).run();
+          await tx.update(schema.macroTargets).set(nextTargets).where(eq(schema.macroTargets.userId, user.id));
         } else {
-          tx.insert(schema.macroTargets).values({ userId: user.id, ...nextTargets }).run();
+          await tx.insert(schema.macroTargets).values({ userId: user.id, ...nextTargets });
         }
       }
     });
@@ -346,17 +341,18 @@ export async function POST(req: Request) {
     const nextVersion = existing.version + 1;
     const verId = rid("apv");
 
-    db.transaction((tx) => {
-      tx.update(schema.aiPlans)
+    await db.transaction(async (tx) => {
+      await tx
+        .update(schema.aiPlans)
         .set({
           title: plan.title,
           version: nextVersion,
           currentVersionId: verId,
           planJson: JSON.stringify(plan),
         })
-        .where(and(eq(schema.aiPlans.id, body.planId), eq(schema.aiPlans.userId, user.id)))
-        .run();
-      tx.insert(schema.aiPlanVersions)
+        .where(and(eq(schema.aiPlans.id, body.planId), eq(schema.aiPlans.userId, user.id)));
+      await tx
+        .insert(schema.aiPlanVersions)
         .values({
           id: verId,
           planId: body.planId,
@@ -368,8 +364,7 @@ export async function POST(req: Request) {
           createdAt: new Date(),
           appliedAt: null,
         })
-        .onConflictDoNothing()
-        .run();
+        .onConflictDoNothing();
     });
 
     return NextResponse.json({ ok: true, planId: body.planId, version: nextVersion, plan, diffs });
@@ -422,66 +417,61 @@ export async function POST(req: Request) {
     );
   }
 
-  // action === "apply_plan": atomic SQLite transaction
-  const txResult = db.transaction((tx) => {
+  // action === "apply_plan": atomic async transaction
+  const txResult = await db.transaction(async (tx) => {
     let redirectUrl: string | undefined;
     let appliedSummary = "";
     let clientPlanPatch: unknown = undefined;
 
     if (plan.kind === "schedule") {
       const routineId = rid("rt");
-      tx.update(schema.routines).set({ enrolled: false }).where(eq(schema.routines.ownerId, user.id)).run();
-      tx.insert(schema.routines)
-        .values({
-          id: routineId,
-          ownerId: user.id,
-          name: plan.title,
-          subtitle: `${plan.daysPerWeek}d/wk · AI Schedule`,
-          description: plan.summary,
-          goal: user.goal || "hypertrophy",
-          level: plan.level,
-          daysPerWeek: plan.daysPerWeek,
-          weeks: plan.horizon === "90d" ? 12 : plan.horizon === "60d" ? 8 : plan.horizon === "monthly" ? 4 : plan.horizon === "14d" ? 2 : 1,
-          accent: "#C9F73A",
-          isPublic: false,
-          enrolled: true,
-          rating: 5.0,
-          members: 1,
-          createdAt: new Date(),
-        })
-        .run();
+      await tx.update(schema.routines).set({ enrolled: false }).where(eq(schema.routines.ownerId, user.id));
+      await tx.insert(schema.routines).values({
+        id: routineId,
+        ownerId: user.id,
+        name: plan.title,
+        subtitle: `${plan.daysPerWeek}d/wk · AI Schedule`,
+        description: plan.summary,
+        goal: user.goal || "hypertrophy",
+        level: plan.level,
+        daysPerWeek: plan.daysPerWeek,
+        weeks: plan.horizon === "90d" ? 12 : plan.horizon === "60d" ? 8 : plan.horizon === "monthly" ? 4 : plan.horizon === "14d" ? 2 : 1,
+        accent: "#0A84FF",
+        isPublic: false,
+        enrolled: true,
+        rating: 5.0,
+        members: 1,
+        createdAt: new Date(),
+      });
+      await tx.update(schema.users).set({ enrolledRoutineId: routineId }).where(eq(schema.users.id, user.id));
 
       const trainingDays = plan.days.filter((d) => !d.isRest && d.exercises.length > 0);
       for (let idx = 0; idx < trainingDays.length; idx++) {
         const day = trainingDays[idx];
         const dayId = rid("rd");
-        tx.insert(schema.routineDays)
-          .values({
-            id: dayId,
-            routineId,
-            dayIndex: idx,
-            name: day.routineName,
-            focus: day.focus,
-          })
-          .run();
+        await tx.insert(schema.routineDays).values({
+          id: dayId,
+          routineId,
+          dayIndex: idx,
+          name: day.routineName,
+          focus: day.focus,
+        });
 
         for (let exIdx = 0; exIdx < day.exercises.length; exIdx++) {
           const ex = day.exercises[exIdx];
-          ensureExerciseExistsSync(tx, ex.exerciseId, ex.name);
-          tx.insert(schema.routineExercises)
-            .values({
-              id: rid("re"),
-              routineDayId: dayId,
-              exerciseId: ex.exerciseId,
-              position: exIdx,
-              sets: ex.sets,
-              repsMin: ex.repsMin,
-              repsMax: ex.repsMax,
-              restSec: ex.restSec,
-              rpeTarget: ex.rpeTarget,
-              supersetGroup: null,
-            })
-            .run();
+          await ensureExerciseExists(tx, ex.exerciseId, ex.name);
+          await tx.insert(schema.routineExercises).values({
+            id: rid("re"),
+            routineDayId: dayId,
+            exerciseId: ex.exerciseId,
+            position: exIdx,
+            sets: ex.sets,
+            repsMin: ex.repsMin,
+            repsMax: ex.repsMax,
+            restSec: ex.restSec,
+            rpeTarget: ex.rpeTarget,
+            supersetGroup: null,
+          });
         }
       }
 
@@ -490,7 +480,7 @@ export async function POST(req: Request) {
         name: d.routineName,
         folder: "AI Generated Plans",
         glyph: (idx % 3 === 0 ? "barbell" : idx % 3 === 1 ? "pullup" : "legs") as "barbell" | "pullup" | "legs",
-        color: "#C9F73A",
+        color: "#0A84FF",
         favourite: idx === 0,
         progression: "double" as const,
         slots: d.exercises.map((e) => ({
@@ -518,161 +508,147 @@ export async function POST(req: Request) {
       };
       appliedSummary = `Saved "${plan.title}" (${trainingDays.length} sessions/week) to your active program & weekly schedule.`;
     } else if (plan.kind === "workout") {
-      const existingActive = tx
+      const [existingActive] = await tx
         .select()
         .from(schema.workouts)
         .where(and(eq(schema.workouts.userId, user.id), eq(schema.workouts.status, "active")))
-        .limit(1)
-        .all()[0];
+        .limit(1);
 
       if (existingActive) {
         redirectUrl = `/app/train/${existingActive.id}`;
         appliedSummary = `Active workout "${existingActive.name}" is already in progress — opening it now.`;
       } else {
-        const metric = tx
+        const [metric] = await tx
           .select()
           .from(schema.bodyMetrics)
           .where(eq(schema.bodyMetrics.userId, user.id))
           .orderBy(desc(schema.bodyMetrics.date))
-          .limit(1)
-          .all()[0];
+          .limit(1);
         const workoutId = rid("wk");
-        tx.insert(schema.workouts)
-          .values({
-            id: workoutId,
-            userId: user.id,
-            routineId: "rt-ai-workout",
-            name: plan.title,
-            focus: plan.focus,
-            status: "active",
-            readiness: readinessScore(metric ?? {}),
-            startedAt: new Date(),
-            totalVolume: 0,
-            totalSets: 0,
-            notes: plan.summary,
-            compressed: false,
-          })
-          .run();
+        await tx.insert(schema.workouts).values({
+          id: workoutId,
+          userId: user.id,
+          routineId: "rt-ai-workout",
+          name: plan.title,
+          focus: plan.focus,
+          status: "active",
+          readiness: readinessScore(metric ?? {}),
+          startedAt: new Date(),
+          totalVolume: 0,
+          totalSets: 0,
+          notes: plan.summary,
+          compressed: false,
+        });
 
         for (let i = 0; i < plan.exercises.length; i++) {
           const ex = plan.exercises[i];
-          ensureExerciseExistsSync(tx, ex.exerciseId, ex.name);
-          tx.insert(schema.workoutExercises)
-            .values({
-              id: rid("we"),
-              workoutId,
-              exerciseId: ex.exerciseId,
-              position: i,
-              targetSets: ex.sets,
-              repsMin: ex.repsMin,
-              repsMax: ex.repsMax,
-              restSec: ex.restSec,
-              rpeTarget: ex.rpeTarget,
-              supersetGroup: null,
-              notes: ex.notes || null,
-            })
-            .run();
+          await ensureExerciseExists(tx, ex.exerciseId, ex.name);
+          await tx.insert(schema.workoutExercises).values({
+            id: rid("we"),
+            workoutId,
+            exerciseId: ex.exerciseId,
+            position: i,
+            targetSets: ex.sets,
+            repsMin: ex.repsMin,
+            repsMax: ex.repsMax,
+            restSec: ex.restSec,
+            rpeTarget: ex.rpeTarget,
+            supersetGroup: null,
+            notes: ex.notes || null,
+          });
         }
         redirectUrl = `/app/train/${workoutId}`;
         appliedSummary = `Created live workout "${plan.title}" with ${plan.exercises.length} exercises.`;
       }
     } else if (plan.kind === "exercise") {
-      ensureExerciseExistsSync(tx, plan.exerciseId, plan.exerciseName);
-      const active = tx
+      await ensureExerciseExists(tx, plan.exerciseId, plan.exerciseName);
+      const [active] = await tx
         .select()
         .from(schema.workouts)
         .where(and(eq(schema.workouts.userId, user.id), eq(schema.workouts.status, "active")))
-        .limit(1)
-        .all()[0];
+        .limit(1);
 
       if (active) {
-        const curItems = tx
+        const curItems = await tx
           .select()
           .from(schema.workoutExercises)
-          .where(eq(schema.workoutExercises.workoutId, active.id))
-          .all();
-        tx.insert(schema.workoutExercises)
-          .values({
-            id: rid("we"),
-            workoutId: active.id,
-            exerciseId: plan.exerciseId,
-            position: curItems.length,
-            targetSets: plan.prescription.sets,
-            repsMin: 8,
-            repsMax: 12,
-            restSec: plan.prescription.restSec,
-            rpeTarget: 8,
-          })
-          .run();
+          .where(eq(schema.workoutExercises.workoutId, active.id));
+        await tx.insert(schema.workoutExercises).values({
+          id: rid("we"),
+          workoutId: active.id,
+          exerciseId: plan.exerciseId,
+          position: curItems.length,
+          targetSets: plan.prescription.sets,
+          repsMin: 8,
+          repsMax: 12,
+          restSec: plan.prescription.restSec,
+          rpeTarget: 8,
+        });
         appliedSummary = `Added ${plan.exerciseName} (${plan.prescription.sets} sets) to your active workout "${active.name}".`;
       } else {
         const routineId = rid("rt");
         const dayId = rid("rd");
-        tx.insert(schema.routines)
-          .values({
-            id: routineId,
-            ownerId: user.id,
-            name: `${plan.exerciseName} Focus`,
-            subtitle: "AI Exercise Progression",
-            description: plan.progressionPlan,
-            goal: user.goal || "hypertrophy",
-            level: "Intermediate",
-            daysPerWeek: 1,
-            weeks: 4,
-            accent: "#C9F73A",
-            isPublic: false,
-            enrolled: false,
-            rating: 5.0,
-            members: 1,
-            createdAt: new Date(),
-          })
-          .run();
-        tx.insert(schema.routineDays)
-          .values({ id: dayId, routineId, dayIndex: 0, name: plan.exerciseName, focus: plan.primaryMuscle })
-          .run();
-        tx.insert(schema.routineExercises)
-          .values({
-            id: rid("re"),
-            routineDayId: dayId,
-            exerciseId: plan.exerciseId,
-            position: 0,
-            sets: plan.prescription.sets,
-            repsMin: 8,
-            repsMax: 12,
-            restSec: plan.prescription.restSec,
-            rpeTarget: 8,
-          })
-          .run();
+        await tx.insert(schema.routines).values({
+          id: routineId,
+          ownerId: user.id,
+          name: `${plan.exerciseName} Focus`,
+          subtitle: "AI Exercise Progression",
+          description: plan.progressionPlan,
+          goal: user.goal || "hypertrophy",
+          level: "Intermediate",
+          daysPerWeek: 1,
+          weeks: 4,
+          accent: "#0A84FF",
+          isPublic: false,
+          enrolled: false,
+          rating: 5.0,
+          members: 1,
+          createdAt: new Date(),
+        });
+        await tx.insert(schema.routineDays).values({
+          id: dayId,
+          routineId,
+          dayIndex: 0,
+          name: plan.exerciseName,
+          focus: plan.primaryMuscle,
+        });
+        await tx.insert(schema.routineExercises).values({
+          id: rid("re"),
+          routineDayId: dayId,
+          exerciseId: plan.exerciseId,
+          position: 0,
+          sets: plan.prescription.sets,
+          repsMin: 8,
+          repsMax: 12,
+          restSec: plan.prescription.restSec,
+          rpeTarget: 8,
+        });
         appliedSummary = `Saved ${plan.exerciseName} progression guide to your routines.`;
       }
     } else if (plan.kind === "body") {
       const today = dateKey();
-      const existingMetric = tx
+      const [existingMetric] = await tx
         .select()
         .from(schema.bodyMetrics)
         .where(and(eq(schema.bodyMetrics.userId, user.id), eq(schema.bodyMetrics.date, today)))
-        .limit(1)
-        .all()[0];
+        .limit(1);
       if (!existingMetric) {
-        tx.insert(schema.bodyMetrics)
-          .values({
-            id: rid("bm"),
-            userId: user.id,
-            date: today,
-            weightKg: user.weightKg,
-            sleepHours: plan.targets.targetSleepHours,
-            soreness: 2,
-          })
-          .run();
+        await tx.insert(schema.bodyMetrics).values({
+          id: rid("bm"),
+          userId: user.id,
+          date: today,
+          weightKg: user.weightKg,
+          sleepHours: plan.targets.targetSleepHours,
+          soreness: 2,
+        });
       }
       appliedSummary = `Saved body targets (${plan.targets.weeklySessionsTarget} sessions/wk, ${plan.targets.targetSleepHours}h sleep target).`;
     } else if (plan.kind === "nutrition") {
-      const curTargets = tx
+      const [curTargets] = await tx
         .select()
         .from(schema.macroTargets)
         .where(eq(schema.macroTargets.userId, user.id))
-        .limit(1)
-        .all()[0];
+        .limit(1);
       const targetValues = {
         calories: plan.dailyTargets.calories,
         protein: plan.dailyTargets.protein,
@@ -681,9 +657,9 @@ export async function POST(req: Request) {
         waterMl: plan.dailyTargets.waterMl,
       };
       if (curTargets) {
-        tx.update(schema.macroTargets).set(targetValues).where(eq(schema.macroTargets.userId, user.id)).run();
+        await tx.update(schema.macroTargets).set(targetValues).where(eq(schema.macroTargets.userId, user.id));
       } else {
-        tx.insert(schema.macroTargets).values({ userId: user.id, ...targetValues }).run();
+        await tx.insert(schema.macroTargets).values({ userId: user.id, ...targetValues });
       }
 
       const today = dateKey();
@@ -691,22 +667,20 @@ export async function POST(req: Request) {
       for (const slot of plan.meals) {
         const mappedMeal = slot.slot === "pre_workout" || slot.slot === "post_workout" ? "snack" : slot.slot;
         for (const item of slot.items) {
-          tx.insert(schema.nutritionLogs)
-            .values({
-              id: rid("nl"),
-              userId: user.id,
-              date: today,
-              meal: mappedMeal,
-              name: item.name,
-              serving: item.serving,
-              calories: item.calories,
-              protein: item.protein,
-              carbs: item.carbs,
-              fat: item.fat,
-              source: "recipe",
-              createdAt: new Date(),
-            })
-            .run();
+          await tx.insert(schema.nutritionLogs).values({
+            id: rid("nl"),
+            userId: user.id,
+            date: today,
+            meal: mappedMeal,
+            name: item.name,
+            serving: item.serving,
+            calories: item.calories,
+            protein: item.protein,
+            carbs: item.carbs,
+            fat: item.fat,
+            source: "recipe",
+            createdAt: new Date(),
+          });
           loggedCount += 1;
         }
       }
@@ -715,10 +689,10 @@ export async function POST(req: Request) {
 
     if (body.applyCrossSync && plan.crossSync) {
       if (plan.crossSync.goalUpdate) {
-        tx.update(schema.users).set({ goal: plan.crossSync.goalUpdate }).where(eq(schema.users.id, user.id)).run();
+        await tx.update(schema.users).set({ goal: plan.crossSync.goalUpdate }).where(eq(schema.users.id, user.id));
       }
       if (plan.crossSync.calorieTarget || plan.crossSync.proteinTarget) {
-        const cur = tx.select().from(schema.macroTargets).where(eq(schema.macroTargets.userId, user.id)).limit(1).all()[0];
+        const [cur] = await tx.select().from(schema.macroTargets).where(eq(schema.macroTargets.userId, user.id)).limit(1);
         const next = {
           calories: plan.crossSync.calorieTarget ?? cur?.calories ?? 2600,
           protein: plan.crossSync.proteinTarget ?? cur?.protein ?? 170,
@@ -726,8 +700,8 @@ export async function POST(req: Request) {
           fat: plan.crossSync.fatTarget ?? cur?.fat ?? 75,
           waterMl: plan.crossSync.waterTargetMl ?? cur?.waterMl ?? 3200,
         };
-        if (cur) tx.update(schema.macroTargets).set(next).where(eq(schema.macroTargets.userId, user.id)).run();
-        else tx.insert(schema.macroTargets).values({ userId: user.id, ...next }).run();
+        if (cur) await tx.update(schema.macroTargets).set(next).where(eq(schema.macroTargets.userId, user.id));
+        else await tx.insert(schema.macroTargets).values({ userId: user.id, ...next });
       }
     }
 
@@ -736,20 +710,20 @@ export async function POST(req: Request) {
     const verId = rid("apv");
 
     if (finalPlanId) {
-      const existingRow = tx
+      const [existingRow] = await tx
         .select()
         .from(schema.aiPlans)
         .where(and(eq(schema.aiPlans.id, finalPlanId), eq(schema.aiPlans.userId, user.id)))
-        .limit(1)
-        .all()[0];
+        .limit(1);
       const verNo = (existingRow?.version ?? 1) + 1;
 
-      tx.update(schema.aiPlans)
+      await tx
+        .update(schema.aiPlans)
         .set({ status: "applied", appliedAt: now, currentVersionId: verId, version: verNo, planJson: JSON.stringify(plan) })
-        .where(and(eq(schema.aiPlans.id, finalPlanId), eq(schema.aiPlans.userId, user.id)))
-        .run();
+        .where(and(eq(schema.aiPlans.id, finalPlanId), eq(schema.aiPlans.userId, user.id)));
 
-      tx.insert(schema.aiPlanVersions)
+      await tx
+        .insert(schema.aiPlanVersions)
         .values({
           id: verId,
           planId: finalPlanId,
@@ -761,39 +735,34 @@ export async function POST(req: Request) {
           createdAt: now,
           appliedAt: now,
         })
-        .onConflictDoNothing()
-        .run();
+        .onConflictDoNothing();
     } else {
       finalPlanId = rid("aip");
-      tx.insert(schema.aiPlans)
-        .values({
-          id: finalPlanId,
-          userId: user.id,
-          module: body.module,
-          title: plan.title,
-          version: 1,
-          currentVersionId: verId,
-          parentPlanId: null,
-          provider: "forge-engine",
-          status: "applied",
-          planJson: JSON.stringify(plan),
-          createdAt: now,
-          appliedAt: now,
-        })
-        .run();
-      tx.insert(schema.aiPlanVersions)
-        .values({
-          id: verId,
-          planId: finalPlanId,
-          versionNo: 1,
-          payloadJson: JSON.stringify(plan),
-          schemaVersion: "2.0",
-          changeSummary: "Created & applied",
-          createdBy: "user",
-          createdAt: now,
-          appliedAt: now,
-        })
-        .run();
+      await tx.insert(schema.aiPlans).values({
+        id: finalPlanId,
+        userId: user.id,
+        module: body.module,
+        title: plan.title,
+        version: 1,
+        currentVersionId: verId,
+        parentPlanId: null,
+        provider: "forge-engine",
+        status: "applied",
+        planJson: JSON.stringify(plan),
+        createdAt: now,
+        appliedAt: now,
+      });
+      await tx.insert(schema.aiPlanVersions).values({
+        id: verId,
+        planId: finalPlanId,
+        versionNo: 1,
+        payloadJson: JSON.stringify(plan),
+        schemaVersion: "2.0",
+        changeSummary: "Created & applied",
+        createdBy: "user",
+        createdAt: now,
+        appliedAt: now,
+      });
     }
 
     const responsePayload = {
@@ -806,7 +775,8 @@ export async function POST(req: Request) {
     };
 
     if (body.applyToken) {
-      tx.insert(schema.aiApplyTokens)
+      await tx
+        .insert(schema.aiApplyTokens)
         .values({
           token: body.applyToken,
           userId: user.id,
@@ -815,8 +785,7 @@ export async function POST(req: Request) {
           resultJson: JSON.stringify(responsePayload),
           createdAt: now,
         })
-        .onConflictDoNothing()
-        .run();
+        .onConflictDoNothing();
     }
 
     return responsePayload;

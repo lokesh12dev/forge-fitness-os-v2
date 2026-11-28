@@ -1,3 +1,17 @@
 tools/auto-sync.log
 tools/auto-sync.launchd.log
 _research/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+*.db
+*.db-shm
+*.db-wal
+app/public/library-media/
+app/public/landing/releases/
+app/public/landing/duo/
+app/public/landing/*.png
+app/public/landing/*.jpg
+app/public/landing/*.gif
+playwright-report/
+test-results/

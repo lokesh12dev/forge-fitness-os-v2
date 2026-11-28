@@ -8,6 +8,19 @@ export function dateKey(d: Date = new Date()) {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+export function dateKeyInTimeZone(d: Date = new Date(), timeZone = "Asia/Kolkata"): string {
+  try {
+    return new Intl.DateTimeFormat("en-CA", {
+      timeZone,
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).format(d);
+  } catch {
+    return dateKey(d);
+  }
+}
+
 export function daysAgo(n: number, hour = 12) {
   const d = startOfDay(new Date(Date.now() - n * DAY));
   d.setHours(hour, 0, 0, 0);

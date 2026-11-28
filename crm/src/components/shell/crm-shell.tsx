@@ -116,7 +116,7 @@ export function CrmShell({
       return;
     }
     const timer = setTimeout(() => {
-      fetch(`/api/search?q=${encodeURIComponent(query.trim())}&branchId=${encodeURIComponent(activeBranchId ?? "ALL")}`)
+      fetch(`/crm/api/search?q=${encodeURIComponent(query.trim())}&branchId=${encodeURIComponent(activeBranchId ?? "ALL")}`)
         .then((r) => (r.ok ? r.json() : { members: [], invoices: [] }))
         .then((data) => setResults(data))
         .catch(() => {});

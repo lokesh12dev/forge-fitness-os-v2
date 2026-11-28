@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { Check, ChevronDown, Clock, Dumbbell, Star, Users } from "lucide-react";
-import { Badge } from "@/components/ui";
+import { Badge } from "@/components/legacy-ui";
 import { cn } from "@/lib/utils";
 import { estimateSessionMinutes, muscleColor, muscleLabel } from "@/lib/engine";
 import { enrollProgram } from "@/app/actions";

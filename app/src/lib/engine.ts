@@ -588,17 +588,212 @@ export function checkDeloadRecommendation(
 
 export const PLATES = [25, 20, 15, 10, 5, 2.5, 1.25];
 
-export function plateBreakdown(totalKg: number, barKg = 20) {
-  if (totalKg <= barKg) return { perSide: [] as number[], remainder: Math.max(0, totalKg - barKg), barKg };
-  let perSideKg = (totalKg - barKg) / 2;
+function greedyPlatesPerSide(perSideTargetKg: number, plates: readonly number[]) {
+  let remaining = Math.max(0, perSideTargetKg);
   const perSide: number[] = [];
-  for (const p of PLATES) {
-    while (perSideKg >= p - 0.001) {
+  const sorted = [...plates].sort((a, b) => b - a);
+  for (const p of sorted) {
+    while (remaining >= p - 0.001) {
       perSide.push(p);
-      perSideKg -= p;
+      remaining -= p;
     }
   }
-  return { perSide, remainder: Math.round(perSideKg * 100) / 100, barKg };
+  return { perSide, remaining: Math.round(remaining * 100) / 100 };
+}
+
+/**
+ * Finds the nearest loadable barbell weight for a target total weight.
+ * Returns `barKg` when `targetKg <= barKg`.
+ */
+export function suggestNearestLoadableWeight(
+  targetKg: number,
+  barKg = 20,
+  plates: readonly number[] = PLATES,
+): number {
+  if (targetKg <= barKg || plates.length === 0) return barKg;
+  const minPlate = Math.min(...plates);
+  const minStep = minPlate * 2;
+  const loadAboveBar = targetKg - barKg;
+  const lowerLoad = Math.floor(loadAboveBar / minStep) * minStep;
+  const upperLoad = Math.ceil(loadAboveBar / minStep) * minStep;
+
+  const lowerKg = Math.round((barKg + lowerLoad) * 100) / 100;
+  const upperKg = Math.round((barKg + upperLoad) * 100) / 100;
+
+  return Math.abs(targetKg - lowerKg) <= Math.abs(upperKg - targetKg) ? lowerKg : upperKg;
+}
+
+export function plateBreakdown(totalKg: number, barKg = 20, plates: readonly number[] = PLATES) {
+  if (totalKg <= barKg) {
+    return {
+      perSide: [] as number[],
+      remainder: Math.max(0, totalKg - barKg),
+      barKg,
+      achievableKg: barKg,
+      nearestLoadableKg: barKg,
+      isExact: totalKg === barKg,
+    };
+  }
+  const { perSide, remaining } = greedyPlatesPerSide((totalKg - barKg) / 2, plates);
+  const loadedPerSide = perSide.reduce((sum, p) => sum + p, 0);
+  const achievableKg = Math.round((barKg + loadedPerSide * 2) * 100) / 100;
+  const nearestLoadableKg = suggestNearestLoadableWeight(totalKg, barKg, plates);
+  const isExact = Math.abs(totalKg - achievableKg) < 0.01;
+  return { perSide, remainder: remaining, barKg, achievableKg, nearestLoadableKg, isExact };
+}
+
+export interface WarmupSet {
+  step: number;
+  pct: number;
+  weightKg: number;
+  reps: number;
+  label: string;
+}
+
+/**
+ * Generates a 40% / 60% / 80% warm-up ramp for weighted lifts.
+ * Returns an empty array for bodyweight exercises or non-positive weights.
+ */
+export function generateWarmupRamp(
+  workingWeightKg: number,
+  options: { equipment?: string; barKg?: number; stepKg?: number } = {},
+): WarmupSet[] {
+  const eq = (options.equipment ?? "barbell").toLowerCase();
+  if (eq === "bodyweight" || eq === "body weight" || workingWeightKg <= 0) {
+    return [];
+  }
+
+  const stepKg = options.stepKg ?? (eq === "dumbbell" ? 2 : eq === "machine" ? 5 : 2.5);
+  const barKg = options.barKg ?? (eq === "barbell" ? 20 : 0);
+
+  const stages = [
+    { pct: 40, reps: 8, label: "40% warm-up" },
+    { pct: 60, reps: 5, label: "60% warm-up" },
+    { pct: 80, reps: 3, label: "80% warm-up" },
+  ];
+
+  const out: WarmupSet[] = [];
+  for (const stage of stages) {
+    const raw = workingWeightKg * (stage.pct / 100);
+    const weightKg = Math.max(barKg, roundTo(raw, stepKg));
+    if (weightKg >= workingWeightKg) continue;
+    if (out.length > 0 && weightKg <= out[out.length - 1].weightKg) continue;
+    out.push({
+      step: out.length + 1,
+      pct: stage.pct,
+      weightKg,
+      reps: stage.reps,
+      label: stage.label,
+    });
+  }
+  return out;
+}
+
+export interface ProgressionSet {
+  weightKg: number;
+  reps: number;
+  rpe?: number | null;
+  isWarmup?: boolean;
+}
+
+export interface ProgressionSessionSummary {
+  weightKg: number;
+  reps: number;
+  rpe?: number | null;
+  hitTarget?: boolean;
+}
+
+export interface ProgressionHint {
+  action: "increment" | "repeat" | "deload";
+  nextWeightKg: number;
+  nextReps: number;
+  message: string;
+  reason: string;
+}
+
+/**
+ * Computes a next-session progression hint from the current working sets and recent history.
+ * - Deload (-10%) after 3 consecutive regressing sessions (declining e1RM).
+ * - Increment (+step) if all working sets hit the top of the rep range at RPE <= 8.
+ * - Repeat if short of target reps twice in a row (or if RPE > 8 / first short session).
+ */
+export function computeProgressionHint(input: {
+  workingSets: ProgressionSet[];
+  targetRepsMin?: number;
+  targetRepsMax: number;
+  equipment?: string;
+  stepKg?: number;
+  recentSessions?: ProgressionSessionSummary[];
+}): ProgressionHint | null {
+  const sets = input.workingSets.filter((s) => !s.isWarmup && s.weightKg > 0 && s.reps > 0);
+  if (sets.length === 0) return null;
+
+  const eq = (input.equipment ?? "barbell").toLowerCase();
+  const step = input.stepKg ?? (eq === "dumbbell" ? 2 : eq === "machine" ? 5 : 2.5);
+  const targetMax = input.targetRepsMax;
+  const targetMin = input.targetRepsMin ?? targetMax;
+  const currentWeight = Math.max(...sets.map((s) => s.weightKg));
+  const currentBestE1rm = Math.max(...sets.map((s) => e1rm(s.weightKg, s.reps)));
+
+  // Check for 3 consecutive regressing sessions (including current session)
+  const history = input.recentSessions ?? [];
+  const e1rmSeries = [
+    ...history.map((s) => e1rm(s.weightKg, s.reps)),
+    currentBestE1rm,
+  ];
+  if (e1rmSeries.length >= 4) {
+    const tail = e1rmSeries.slice(-4);
+    if (tail[1] < tail[0] && tail[2] < tail[1] && tail[3] < tail[2]) {
+      const deloadWeight = Math.max(step, roundTo(currentWeight * 0.9, step));
+      return {
+        action: "deload",
+        nextWeightKg: deloadWeight,
+        nextReps: targetMin,
+        message: `Next time: ${deloadWeight} kg × ${targetMin}`,
+        reason: "Performance regressed across 3 consecutive sessions. Deloading 10% to recover.",
+      };
+    }
+  }
+
+  const allHitTop = sets.every((s) => s.reps >= targetMax);
+  const allLowRpe = sets.every((s) => s.rpe == null || s.rpe <= 8);
+
+  if (allHitTop && allLowRpe) {
+    const nextWeight = roundTo(currentWeight + step, step);
+    const nextReps = targetMin < targetMax ? targetMin : targetMax;
+    return {
+      action: "increment",
+      nextWeightKg: nextWeight,
+      nextReps,
+      message: `Next time: ${nextWeight} kg × ${nextReps}`,
+      reason: `All working sets hit ${targetMax} reps at RPE ≤ 8. Add +${step} kg.`,
+    };
+  }
+
+  const prevSession = history.length > 0 ? history[history.length - 1] : null;
+  const prevWasShort = prevSession
+    ? prevSession.hitTarget === false || prevSession.reps < targetMax
+    : false;
+
+  if (!allHitTop && prevWasShort) {
+    return {
+      action: "repeat",
+      nextWeightKg: currentWeight,
+      nextReps: targetMax,
+      message: `Next time: ${currentWeight} kg × ${targetMax}`,
+      reason: "Short of target reps twice in a row. Repeat weight until all sets hit target.",
+    };
+  }
+
+  return {
+    action: "repeat",
+    nextWeightKg: currentWeight,
+    nextReps: targetMax,
+    message: `Next time: ${currentWeight} kg × ${targetMax}`,
+    reason: allHitTop
+      ? "Target reps hit above RPE 8. Repeat weight to consolidate."
+      : "Fell short of top rep target. Repeat weight next session.",
+  };
 }
 
 export const STRENGTH_STANDARDS = {

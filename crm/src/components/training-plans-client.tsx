@@ -74,7 +74,7 @@ export function TrainingPlansClient({
       header: "FORGE App Sync Token",
       render: (r) => (
         <a
-          href={`/api/v1/member-app-sync?syncToken=${encodeURIComponent(r.syncToken)}`}
+          href={`/crm/api/v1/member-app-sync?syncToken=${encodeURIComponent(r.syncToken)}`}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1.5 border border-[#151515] bg-[#EBC95B] text-[#151515] px-2.5 py-1 text-[12px] font-mono font-bold hover:bg-[#2B4BCC] hover:text-[#FFFFFF]"
@@ -102,7 +102,7 @@ export function TrainingPlansClient({
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <StatTile label="// PROTOCOL TEMPLATES" value={templates.length} subtext="Veg, Egg, Non-Veg, Jain, Vegan" accent="blue" />
         <StatTile label="// SYNCED MEMBERS" value={assignments.length} subtext="Active API sync tokens issued" accent="ink" />
-        <StatTile label="// APP SYNC ENDPOINT" value="/api/v1" subtext="member-app-sync JSON webhook ready" accent="yellow" />
+        <StatTile label="// APP SYNC ENDPOINT" value="/crm/api/v1" subtext="member-app-sync JSON webhook ready" accent="yellow" />
         <StatTile label="// DIET COVERAGE" value="INDIAN" subtext="Paneer, Soya, Dal, Rotis & Macros" accent="red" />
       </div>
 

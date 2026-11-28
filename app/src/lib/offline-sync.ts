@@ -13,7 +13,7 @@ export type SyncActionType =
 export type QueuedAction = {
   id: string; // Idempotency key
   type: SyncActionType;
-  payload: any;
+  payload: Record<string, unknown>;
   clientTimestamp: number;
   attempts: number;
 };
@@ -55,6 +55,7 @@ class SyncManager {
   private listeners = new Set<(state: SyncState) => void>();
   private isOnline = typeof navigator !== "undefined" ? navigator.onLine : true;
   private lastSyncedAt: number | null = null;
+  private defaultHandler: ((action: QueuedAction) => Promise<{ ok: boolean }>) | null = null;
 
   constructor() {
     this.loadQueue();
@@ -130,7 +131,7 @@ class SyncManager {
     this.listeners.forEach((fn) => fn(state));
   }
 
-  public async enqueue(type: SyncActionType, payload: any): Promise<{ ok: boolean; idempotencyKey: string; action: QueuedAction }> {
+  public async enqueue(type: SyncActionType, payload: Record<string, unknown>): Promise<{ ok: boolean; idempotencyKey: string; action: QueuedAction }> {
     const action: QueuedAction = {
       id: `act_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,
       type,
@@ -150,8 +151,21 @@ class SyncManager {
     return { ok: true, idempotencyKey: action.id, action };
   }
 
+  public registerFlushHandler(handler: (action: QueuedAction) => Promise<{ ok: boolean }>) {
+    this.defaultHandler = handler;
+    if (this.isOnline && this.queue.length > 0) {
+      void this.flush(handler);
+    }
+    return () => {
+      if (this.defaultHandler === handler) {
+        this.defaultHandler = null;
+      }
+    };
+  }
+
   public async flush(serverActionHandler?: (action: QueuedAction) => Promise<{ ok: boolean }>) {
-    if (this.isSyncing || this.queue.length === 0 || !this.isOnline) return;
+    const handler = serverActionHandler ?? this.defaultHandler;
+    if (this.isSyncing || this.queue.length === 0 || !this.isOnline || !handler) return;
     this.isSyncing = true;
     this.notify();
 
@@ -159,15 +173,13 @@ class SyncManager {
 
     for (const action of this.queue) {
       try {
-        if (serverActionHandler) {
-          const res = await serverActionHandler(action);
-          if (!res.ok) {
-            action.attempts += 1;
-            remaining.push(action);
-            continue;
-          }
+        const res = await handler(action);
+        if (!res.ok) {
+          action.attempts += 1;
+          remaining.push(action);
+          continue;
         }
-      } catch (err) {
+      } catch {
         action.attempts += 1;
         remaining.push(action);
       }
@@ -181,7 +193,7 @@ class SyncManager {
   }
 
   // Active workout crash recovery
-  public saveActiveSnapshot(workoutId: string, state: any) {
+  public saveActiveSnapshot(workoutId: string, state: unknown) {
     try {
       getStorage().setItem(`${WORKOUT_SNAPSHOT_KEY}_${workoutId}`, JSON.stringify({
         workoutId,

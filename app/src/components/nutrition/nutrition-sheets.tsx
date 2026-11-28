@@ -5,7 +5,7 @@ import {
   Camera, Check, ChevronDown, ChevronRight, ExternalLink, Flame, Info, Loader2,
   Mic, Plus, ScanLine, Search, Sparkles, Target, Utensils, X,
 } from "lucide-react";
-import { Badge, Button, IconButton, ProgressBar } from "@/components/ui";
+import { Badge, Button, IconButton, ProgressBar } from "@/components/legacy-ui";
 import {
   DEMO_AVATAR,
   UNSPLASH_CREDITS,

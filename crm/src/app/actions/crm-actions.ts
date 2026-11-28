@@ -133,7 +133,7 @@ export async function switchActiveBranchAction(branchId: string) {
   }
   await prisma.session.update({
     where: { id: ctx.sessionId },
-    data: { activeBranchId: branchId === "ALL" ? null : branchId },
+    data: { activeBranchId: branchId === "ALL" ? "ALL" : branchId },
   });
   revalidatePath("/app");
   return { ok: true as const };

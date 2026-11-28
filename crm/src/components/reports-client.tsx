@@ -116,13 +116,13 @@ export function ReportsClient({
         {canExport && showFinance && (
           <div className="flex flex-wrap gap-2">
             <a
-              href={`/api/export/reports?type=GSTR1_REGISTER&format=json${dateQs}`}
+              href={`/crm/api/export/reports?type=GSTR1_REGISTER&format=json${dateQs}`}
               className="min-h-[40px] inline-flex items-center gap-1.5 border-2 border-[#151515] bg-[#2B4BCC] text-[#FFFFFF] px-3 text-[12px] font-bold uppercase hover:bg-[#151515]"
             >
               <FileJson className="size-4" /> GSTR-1 JSON
             </a>
             <a
-              href={`/api/export/reports?type=GSTR3B_SUMMARY&format=json${dateQs}`}
+              href={`/crm/api/export/reports?type=GSTR3B_SUMMARY&format=json${dateQs}`}
               className="min-h-[40px] inline-flex items-center gap-1.5 border-2 border-[#151515] bg-[#EBC95B] text-[#151515] px-3 text-[12px] font-bold uppercase hover:bg-[#151515] hover:text-[#FFFFFF]"
             >
               <FileJson className="size-4" /> GSTR-3B JSON
@@ -143,7 +143,7 @@ export function ReportsClient({
             <div className="flex flex-wrap gap-2">
               {canExport ? (
                 <a
-                  href={`/api/export/reports?type=${encodeURIComponent(r.key)}${dateQs}`}
+                  href={`/crm/api/export/reports?type=${encodeURIComponent(r.key)}${dateQs}`}
                   className="min-h-[40px] inline-flex items-center gap-1.5 border-2 border-[#151515] bg-[#151515] text-[#FFFFFF] px-3 text-[12px] font-bold uppercase hover:bg-[#2B4BCC]"
                 >
                   <Download className="size-4" /> Export CSV

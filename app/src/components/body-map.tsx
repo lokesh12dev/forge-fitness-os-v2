@@ -344,15 +344,17 @@ export function BodyMap({
         <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
           {/* View Mode Toggle: front, back, both */}
           {allowViewSwitch && (
-            <div className="flex rounded-full border border-white/10 bg-white/[0.03] p-0.5">
+            <div className="flex rounded-full bg-surface-raised p-0.5">
               {(["both", "front", "back"] as const).map((v) => (
                 <button
                   key={v}
                   type="button"
                   onClick={() => setViewMode(v)}
                   className={cn(
-                    "rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] transition-colors",
-                    viewMode === v ? "bg-white/15 text-chalk font-semibold" : "text-dim hover:text-mist"
+                    "rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors",
+                    viewMode === v
+                      ? "bg-accent-fill text-accent-on-fill font-semibold"
+                      : "text-fg-secondary hover:text-fg"
                   )}
                 >
                   {v}
@@ -362,15 +364,17 @@ export function BodyMap({
           )}
 
           {/* Gender Switcher */}
-          <div className="flex rounded-full border border-white/10 bg-white/[0.03] p-0.5">
+          <div className="flex rounded-full bg-surface-raised p-0.5">
             {(["male", "female"] as const).map((g) => (
               <button
                 key={g}
                 type="button"
                 onClick={() => setGender(g)}
                 className={cn(
-                  "rounded-full px-2.5 py-1 font-mono text-[9px] uppercase tracking-[0.14em] transition-colors",
-                  gender === g ? "bg-acid/15 text-acid font-semibold" : "text-dim hover:text-mist"
+                  "rounded-full px-2.5 py-1 font-mono text-[11px] uppercase tracking-[0.14em] transition-colors",
+                  gender === g
+                    ? "bg-accent-fill text-accent-on-fill font-semibold"
+                    : "text-fg-secondary hover:text-fg"
                 )}
               >
                 {g}

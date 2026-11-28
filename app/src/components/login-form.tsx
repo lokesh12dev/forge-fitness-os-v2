@@ -2,102 +2,154 @@
 
 import { useState, useTransition } from "react";
 import type { FormEvent } from "react";
-import { AlertTriangle, ArrowRight, Loader2, Lock, Mail, Sparkles } from "lucide-react";
-import { signIn } from "@/app/actions";
-import { Button } from "@/components/ui";
+import { useRouter } from "next/navigation";
+import { ArrowRight, Sparkles } from "lucide-react";
+import { signInWithPasswordAction, signUpWithPasswordAction } from "@/app/actions";
+import { Button, Input, SegmentedControl } from "@/components/ui";
 
 export function LoginForm({ initialError }: { initialError?: string }) {
+  const router = useRouter();
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [name, setName] = useState("");
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(
-    initialError === "email" ? "Enter a valid email address to continue." : null,
+    initialError === "credentials"
+      ? "Invalid email or password."
+      : initialError === "email"
+        ? "Enter a valid email address."
+        : initialError === "password"
+          ? "Enter your password (at least 6 characters)."
+          : null,
   );
   const [pending, start] = useTransition();
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (mode === "signup" && name.trim().length < 2) {
+      setError("Enter your name (at least 2 characters).");
+      return;
+    }
     if (!email.includes("@")) {
-      setError("Enter a valid email address to continue.");
+      setError("Enter a valid email address.");
+      return;
+    }
+    if (password.length < 6) {
+      setError("Password must be at least 6 characters.");
       return;
     }
     setError(null);
-    const fd = new FormData();
-    fd.set("email", email);
     start(async () => {
-      await signIn(fd);
-    });
-  }
-
-  function demo() {
-    setError(null);
-    const fd = new FormData();
-    fd.set("email", "alex@forge.app");
-    start(async () => {
-      await signIn(fd);
+      const res =
+        mode === "signup"
+          ? await signUpWithPasswordAction({ name, email, password })
+          : await signInWithPasswordAction({ email, password });
+      if (!res.ok) {
+        setError(res.error ?? "Authentication failed.");
+        return;
+      }
+      router.push("/app");
+      router.refresh();
     });
   }
 
   return (
-    <div>
-      <form onSubmit={submit} className="space-y-3">
-        <label className="block">
-          <span className="label-mono mb-1.5 block">Email</span>
-          <div className="relative">
-            <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-dim" />
-            <input
-              type="email"
-              name="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              autoComplete="email"
-              className="h-12 w-full rounded-xl border border-white/[0.09] bg-white/[0.03] pl-10 pr-3 text-[13px] text-chalk placeholder:text-dim transition-colors focus:border-acid/45 focus:outline-none"
-            />
-          </div>
-        </label>
+    <div className="space-y-5">
+      <SegmentedControl
+        label="Authentication mode"
+        value={mode}
+        onChange={(next) => {
+          setMode(next as "signin" | "signup");
+          setError(null);
+        }}
+        options={[
+          { value: "signin", label: "Sign In" },
+          { value: "signup", label: "Create Account" },
+        ]}
+      />
 
-        {error && (
-          <div className="flex items-center gap-2 rounded-xl border border-flame/20 bg-flame/[0.05] px-3 py-2 text-[11px] text-flame">
-            <AlertTriangle className="size-3.5 shrink-0" /> {error}
-          </div>
+      <form onSubmit={submit} className="space-y-4">
+        {mode === "signup" && (
+          <Input
+            label="Name"
+            type="text"
+            name="name"
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="Your name"
+            autoComplete="name"
+            required
+          />
         )}
 
-        <Button type="submit" size="lg" className="w-full" disabled={pending}>
-          {pending ? (
-            <><Loader2 className="size-4 animate-spin" /> Opening your gym…</>
-          ) : (
-            <>Continue with email <ArrowRight className="size-4" /></>
-          )}
+        <Input
+          label="Email"
+          type="email"
+          name="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          placeholder="you@example.com"
+          autoComplete="email"
+          required
+        />
+
+        <Input
+          label="Password"
+          type="password"
+          name="password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          placeholder="At least 6 characters"
+          autoComplete={mode === "signup" ? "new-password" : "current-password"}
+          required
+          minLength={6}
+        />
+
+        {error && (
+          <p
+            role="alert"
+            className="rounded-[var(--radius-card)] bg-danger-subtle px-4 py-3 text-[length:var(--font-caption-size)] font-medium text-danger"
+          >
+            {error}
+          </p>
+        )}
+
+        <Button
+          type="submit"
+          variant="primary"
+          size="lg"
+          fullWidth
+          loading={pending}
+        >
+          {mode === "signup" ? "Create Account" : "Sign In"}
         </Button>
       </form>
 
-      <div className="my-4 flex items-center gap-3">
-        <div className="h-px flex-1 bg-white/[0.07]" />
-        <span className="font-mono text-[7.5px] uppercase tracking-[0.16em] text-dim">or</span>
-        <div className="h-px flex-1 bg-white/[0.07]" />
+      <div className="flex items-center gap-3">
+        <div className="h-px flex-1 bg-divider" />
+        <span className="text-[length:var(--font-caption-size)] text-fg-secondary">
+          or
+        </span>
+        <div className="h-px flex-1 bg-divider" />
       </div>
 
-      <button
-        onClick={demo}
-        disabled={pending}
-        className="group flex w-full items-center gap-3 rounded-xl border border-white/[0.09] bg-white/[0.02] p-3 text-left transition-colors hover:border-acid/25 hover:bg-acid/[0.04] disabled:opacity-50"
+      <a
+        href="/api/demo-login"
+        className="flex min-h-14 w-full items-center gap-3 rounded-[var(--radius-card)] bg-surface-raised px-4 py-3 text-left transition-colors hover:opacity-90"
       >
-        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-acid/10 text-[11px] font-bold text-acid">AR</span>
+        <span className="grid size-9 shrink-0 place-items-center rounded-full bg-accent-subtle text-accent-text">
+          <Sparkles className="size-4" aria-hidden="true" />
+        </span>
         <span className="min-w-0 flex-1">
-          <span className="flex items-center gap-1.5 text-[12px] font-semibold text-chalk">
-            Enter as Alex Rivera
-            <Sparkles className="size-3 text-acid" />
+          <span className="block text-[length:var(--font-body-size)] font-medium text-fg">
+            Try Guest Demo
           </span>
-          <span className="block font-mono text-[7.5px] uppercase tracking-[0.1em] text-dim">
-            Demo athlete · 35 workouts of history
+          <span className="block text-[length:var(--font-caption-size)] text-fg-secondary">
+            Isolated 24-hour workspace
           </span>
         </span>
-        <ArrowRight className="size-4 shrink-0 text-dim transition-transform group-hover:translate-x-0.5 group-hover:text-acid" />
-      </button>
-
-      <p className="mt-4 flex items-start gap-1.5 text-[9.5px] leading-relaxed text-dim">
-        <Lock className="mt-0.5 size-3 shrink-0" />
-        No password in the demo. Any email opens a local account; data stays on this machine and can be exported at any time.
-      </p>
+        <ArrowRight className="size-4 shrink-0 text-fg-tertiary" aria-hidden="true" />
+      </a>
     </div>
   );
 }

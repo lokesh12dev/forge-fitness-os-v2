@@ -2,13 +2,20 @@
 
 import { randomUUID } from "crypto";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
-import { cookies } from "next/headers";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/db";
-import { getCurrentUser, requireUser, SESSION_COOKIE } from "@/lib/auth";
-import { dateKey } from "@/lib/date";
+import { getCurrentUser, requireUser } from "@/lib/auth";
+import { auth } from "@/lib/auth-server";
+import { dateKey, dateKeyInTimeZone } from "@/lib/date";
 import { compressSession, computeLevelProgress, e1rm, proteinPlan, readinessScore, recoveryMap } from "@/lib/engine";
+import {
+  enrollUserInRoutine,
+  hasCompletedWorkoutSameDay,
+  recomputePersonalRecordForExercise,
+  toggleUserChallengeMembership,
+} from "@/lib/integrity";
 import { coachReply } from "@/lib/coach";
 import { CATALOG_BY_ID, resolveCatalogId } from "@/lib/opengym-catalog";
 
@@ -69,36 +76,71 @@ const rid = (p: string) => `${p}_${randomUUID().slice(0, 12)}`;
 
 /* ─────────────────────────── AUTH ─────────────────────────── */
 
+export async function signInWithPasswordAction(input: { email: string; password: string }) {
+  const email = input.email.trim().toLowerCase();
+  const password = input.password;
+  if (!email || !email.includes("@")) {
+    return { ok: false as const, error: "Enter a valid email address." };
+  }
+  if (!password || password.length < 6) {
+    return { ok: false as const, error: "Enter your password (at least 6 characters)." };
+  }
+
+  try {
+    await auth.api.signInEmail({
+      body: { email, password },
+      headers: await headers(),
+    });
+    return { ok: true as const };
+  } catch {
+    return { ok: false as const, error: "Invalid email or password." };
+  }
+}
+
+export async function signUpWithPasswordAction(input: { name: string; email: string; password: string }) {
+  const name = input.name.trim();
+  const email = input.email.trim().toLowerCase();
+  const password = input.password;
+  if (name.length < 2) {
+    return { ok: false as const, error: "Enter your name (at least 2 characters)." };
+  }
+  if (!email || !email.includes("@")) {
+    return { ok: false as const, error: "Enter a valid email address." };
+  }
+  if (!password || password.length < 6) {
+    return { ok: false as const, error: "Password must be at least 6 characters." };
+  }
+
+  try {
+    await auth.api.signUpEmail({
+      body: { name, email, password },
+      headers: await headers(),
+    });
+    return { ok: true as const };
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : "Could not create account.";
+    return { ok: false as const, error: msg.includes("exist") ? "An account with this email already exists." : msg };
+  }
+}
+
 export async function signIn(formData: FormData) {
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
   if (!email || !email.includes("@")) redirect("/login?error=email");
-  const existing = await db.select().from(schema.users).where(eq(schema.users.email, email)).limit(1);
-  let userId = existing[0]?.id;
-  if (!userId) {
-    const base = email.split("@")[0].replace(/[^a-z0-9]/g, "").slice(0, 14) || "athlete";
-    let handle = base;
-    const clash = await db.select().from(schema.users).where(eq(schema.users.handle, handle)).limit(1);
-    if (clash.length) handle = `${base}${Math.floor(Math.random() * 900 + 100)}`;
-    userId = rid("u");
-    const name = base.replace(/[._-]/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-    await db.insert(schema.users).values({
-      id: userId, email, name, handle,
-      initials: name.split(" ").map((n) => n[0]).join("").slice(0, 2).toUpperCase() || "AT",
-      accent: "#C9F73A", goal: "hypertrophy", experience: "beginner", sex: "male",
-      weightKg: 75, heightCm: 175, unitPref: "kg",
-      equipment: ["barbell", "dumbbell", "machine", "cable", "bodyweight", "kettlebell", "bands", "ez-bar"],
-      streak: 0, xp: 0, level: 1, onboarded: true, createdAt: new Date(),
-    });
-    await db.insert(schema.macroTargets).values({ userId, calories: 2600, protein: 160, carbs: 290, fat: 75, waterMl: 3000 });
-  }
-  const store = await cookies();
-  store.set(SESSION_COOKIE, userId, { httpOnly: true, sameSite: "lax", path: "/", maxAge: 60 * 60 * 24 * 365 });
+  if (!password || password.length < 6) redirect("/login?error=password");
+  const res = await signInWithPasswordAction({ email, password });
+  if (!res.ok) redirect("/login?error=credentials");
   redirect("/app");
 }
 
 export async function signOut() {
-  const store = await cookies();
-  store.delete(SESSION_COOKIE);
+  try {
+    await auth.api.signOut({
+      headers: await headers(),
+    });
+  } catch {
+    // Session already absent/expired
+  }
   redirect("/login");
 }
 
@@ -252,6 +294,8 @@ export async function undoSet(setId: string) {
       totalSets: sql`MAX(0, ${schema.workouts.totalSets} - 1)`,
     })
     .where(eq(schema.workouts.id, row.workoutId));
+  await recomputePersonalRecordForExercise(user.id, row.exerciseId);
+  revalidatePath("/app/progress");
   return { ok: true as const };
 }
 
@@ -485,6 +529,12 @@ export async function finishWorkout(formData: FormData) {
     .limit(1);
   if (!workout) redirect("/app");
   const now = new Date();
+  const alreadyToday = await hasCompletedWorkoutSameDay({
+    userId: user.id,
+    excludeWorkoutId: workoutId,
+    now,
+    timeZone: user.timezone || "Asia/Kolkata",
+  });
   const durationSec = Math.max(60, Math.round((now.getTime() - new Date(workout.startedAt).getTime()) / 1000));
   await db.update(schema.workouts).set({
     status: "completed", completedAt: now, durationSec,
@@ -492,10 +542,6 @@ export async function finishWorkout(formData: FormData) {
     calories: Math.round((durationSec / 3600) * (user.weightKg * 6.5)),
   }).where(eq(schema.workouts.id, workoutId));
 
-  const [last] = await db.select().from(schema.workouts)
-    .where(and(eq(schema.workouts.userId, user.id), eq(schema.workouts.status, "completed")))
-    .orderBy(desc(schema.workouts.completedAt)).limit(1);
-  const alreadyToday = last && dateKey(new Date(last.completedAt!)) === dateKey(now) && last.id !== workoutId;
   const xpGain = Math.round(workout.totalVolume / 60) + 60;
   const newXp = user.xp + xpGain;
   const { level: newLevel } = computeLevelProgress(newXp);
@@ -606,12 +652,7 @@ export async function toggleLike(postId: string) {
 export async function joinChallenge(formData: FormData) {
   const user = await requireUser();
   const challengeId = String(formData.get("challengeId") ?? "");
-  const [c] = await db.select().from(schema.challenges).where(eq(schema.challenges.id, challengeId)).limit(1);
-  if (!c) return;
-  await db.update(schema.challenges).set({
-    joined: !c.joined,
-    participants: c.joined ? Math.max(0, c.participants - 1) : c.participants + 1,
-  }).where(eq(schema.challenges.id, challengeId));
+  await toggleUserChallengeMembership(user.id, challengeId);
   revalidatePath("/app/social");
 }
 
@@ -756,6 +797,13 @@ export async function sendCoachMessage(formData: FormData) {
   revalidatePath("/app/coach");
 }
 
+export async function clearCoachMessages() {
+  const user = await requireUser();
+  await db.delete(schema.coachMessages).where(eq(schema.coachMessages.userId, user.id));
+  revalidatePath("/app/coach");
+  return { ok: true as const };
+}
+
 /* ─────────────────────────── PROFILE ─────────────────────────── */
 
 export async function updateEquipment(equipment: string[]) {
@@ -879,11 +927,83 @@ export async function quickLogWeight(weightKg: number) {
 export async function enrollProgram(formData: FormData) {
   const user = await requireUser();
   const routineId = String(formData.get("routineId") ?? "");
-  await db.update(schema.routines).set({ enrolled: false }).where(eq(schema.routines.ownerId, user.id));
-  await db.update(schema.routines).set({ enrolled: true }).where(eq(schema.routines.id, routineId));
+  await enrollUserInRoutine(user.id, routineId);
   revalidatePath("/app/programs");
   revalidatePath("/app");
   redirect("/app");
+}
+
+export async function updateAccountPreferences(input: {
+  themePref?: "system" | "light" | "dark";
+  textScale?: "default" | "large" | "100" | "125" | "150" | "200";
+  reduceMotion?: boolean;
+  hapticsEnabled?: boolean;
+  privacyVisibility?: "public" | "friends" | "private";
+  telemetryOptIn?: boolean;
+}) {
+  const user = await requireUser();
+  await db
+    .update(schema.users)
+    .set({
+      ...(input.themePref ? { themePref: input.themePref } : {}),
+      ...(input.textScale ? { textScale: input.textScale } : {}),
+      ...(typeof input.reduceMotion === "boolean" ? { reduceMotion: input.reduceMotion } : {}),
+      ...(typeof input.hapticsEnabled === "boolean" ? { hapticsEnabled: input.hapticsEnabled } : {}),
+      ...(input.privacyVisibility ? { privacyVisibility: input.privacyVisibility } : {}),
+      ...(typeof input.telemetryOptIn === "boolean" ? { telemetryOptIn: input.telemetryOptIn } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.users.id, user.id));
+  revalidatePath("/app/settings");
+  revalidatePath("/app/social");
+  revalidatePath("/app");
+  return { ok: true as const };
+}
+
+export async function updateWearablesPreferences(wearablesState: Record<string, unknown>) {
+  const user = await requireUser();
+  await db
+    .update(schema.users)
+    .set({
+      wearablesJson: JSON.stringify(wearablesState),
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.users.id, user.id));
+  revalidatePath("/app/settings");
+  return { ok: true as const };
+}
+
+export async function selectSubscriptionTierAction(input: {
+  tier: "free" | "pro" | "gym_b2b";
+  currency: "INR" | "USD";
+}) {
+  const user = await requireUser();
+  await db
+    .update(schema.users)
+    .set({
+      subscriptionTier: input.tier,
+      billingCurrency: input.currency,
+      updatedAt: new Date(),
+    })
+    .where(eq(schema.users.id, user.id));
+  revalidatePath("/app/settings");
+  return { ok: true as const, testMode: true };
+}
+
+export async function purgeAccountDataAction(confirmText: string) {
+  const user = await requireUser();
+  if (confirmText.trim().toUpperCase() !== "DELETE") {
+    return { ok: false as const, error: "Type DELETE to confirm data purge." };
+  }
+
+  try {
+    await auth.api.signOut({ headers: await headers() });
+  } catch {
+    // ignore if session already gone
+  }
+
+  await db.delete(schema.users).where(eq(schema.users.id, user.id));
+  redirect("/login?purged=1");
 }
 
 export async function recordGymFloorCheckIn(data: {

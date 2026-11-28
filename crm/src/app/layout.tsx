@@ -16,7 +16,22 @@ const spaceGrotesk = Space_Grotesk({
   display: "swap",
 });
 
+function resolveCrmMetadataBase(): URL {
+  const candidates = [process.env.NEXT_PUBLIC_APP_URL, process.env.NEXT_PUBLIC_CONSUMER_APP_URL];
+  for (const raw of candidates) {
+    if (raw && /^https?:\/\//i.test(raw)) {
+      try {
+        return new URL(raw);
+      } catch {
+        // continue
+      }
+    }
+  }
+  return new URL("https://forgefitness.app");
+}
+
 export const metadata: Metadata = {
+  metadataBase: resolveCrmMetadataBase(),
   title: "FORGE CRM — Gym Operations & Revenue OS",
   description:
     "India-first multi-branch gym CRM, GST billing, QR access control, and member operations platform.",

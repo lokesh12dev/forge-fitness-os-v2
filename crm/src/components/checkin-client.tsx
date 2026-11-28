@@ -135,7 +135,7 @@ export function CheckInDeskClient(props: {
       return;
     }
     startTransition(async () => {
-      const res = await fetch(`/api/iclock/cdata?SN=${encodeURIComponent(dev.serialNumber)}&table=ATTLOG`, {
+      const res = await fetch(`/crm/api/iclock/cdata?SN=${encodeURIComponent(dev.serialNumber)}&table=ATTLOG`, {
         method: "POST",
         headers: { "Content-Type": "text/plain" },
         body: `${sampleCode}\t${new Date().toISOString().slice(0, 19).replace("T", " ")}\t1\t15\t0`,
