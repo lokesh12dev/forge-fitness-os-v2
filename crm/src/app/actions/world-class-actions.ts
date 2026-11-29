@@ -1743,7 +1743,6 @@ export async function dismissAiDraftAction(logId: string) {
   const log = await prisma.aiAssistantLog.findFirst({ where: { id: logId, orgId: ctx.org.id } });
   if (!log) return { ok: false as const, error: "Log not found." };
   await prisma.aiAssistantLog.update({ where: { id: log.id }, data: { approvalStatus: "DISMISSED" } });
-  revalidatePath("/app/ai");
   return { ok: true as const };
 }
 

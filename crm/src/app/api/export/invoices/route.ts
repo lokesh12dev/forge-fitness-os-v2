@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { requireAuthContext, resolveScopedBranchIds } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { AuthorizationError } from "@/lib/rbac";
-import { buildCsvContent } from "@/lib/reports-ai";
+import { buildCsvContent } from "@/lib/reports";
 
 export async function GET(req: NextRequest) {
   try {

@@ -148,7 +148,6 @@ export function CrmShell({
     { href: "/app/billing", label: "BILLING", icon: CreditCard, show: canAccessFinance(role) },
     { href: "/app/checkin", label: "CHECK-IN", icon: QrCode, show: hasPermission(role, "checkin:operate") },
     { href: "/app/reports", label: "REPORTS", icon: FileBarChart, show: hasPermission(role, "reports:read") || hasPermission(role, "reports:export") },
-    { href: "/app/ai", label: "AI COPILOT", icon: Sparkles, show: hasPermission(role, "ai:use") },
     { href: "/app/settings", label: "ADMIN", icon: Sliders, show: hasPermission(role, "settings:admin") },
     { href: "/onboarding", label: "SETUP", icon: Settings, show: role === "OWNER" },
   ].filter((item) => item.show);

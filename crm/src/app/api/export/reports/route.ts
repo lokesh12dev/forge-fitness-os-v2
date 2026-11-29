@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireAuthContext, resolveScopedBranchIds } from "@/lib/auth";
 import { canAccessFinance } from "@/lib/rbac";
-import { buildCsvContent, REPORT_CATALOG } from "@/lib/reports-ai";
+import { buildCsvContent, REPORT_CATALOG } from "@/lib/reports";
 import { formatMoney } from "@/lib/money";
 import { classifyDuesAging } from "@/lib/dues-ledger";
 import { evaluateMemberChurnRisk } from "@/lib/churn";

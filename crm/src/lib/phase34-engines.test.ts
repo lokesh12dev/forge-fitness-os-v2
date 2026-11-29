@@ -10,7 +10,7 @@ import {
   buildCsvContent,
   resolveGroundedOrgAiQuery,
   validateMigrationCsvRows,
-} from "./reports-ai";
+} from "./reports";
 import { hasPermission } from "./rbac";
 
 describe("Phase 3 & 4 Operations, Reports & AI Engines", () => {

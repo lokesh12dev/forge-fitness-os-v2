@@ -5,7 +5,6 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { db, schema } from "@/db";
 import { getCurrentUser } from "@/lib/auth";
-import { upsertCoachMemory } from "@/lib/ai/memory";
 
 const SaveFormCheckSchema = z.object({
   lift: z.enum(["squat", "deadlift", "bench", "ohp", "pushup", "row"]),
@@ -124,23 +123,6 @@ export async function POST(req: Request) {
     repBreakdownJson: JSON.stringify(d.repBreakdown),
     createdAt: now,
   });
-
-  if (d.issues.length > 0) {
-    await upsertCoachMemory({
-      userId: user.id,
-      module: "exercise",
-      kind: "adherence_summary",
-      key: `form_check_${d.lift}`,
-      value: {
-        score: d.score,
-        reps: d.reps,
-        topCue: d.issues[0].cue,
-        recordedAt: now.toISOString(),
-      },
-      source: "form_check",
-      ttlDays: 30,
-    }).catch(() => {});
-  }
 
   revalidatePath("/app/form-check");
   revalidatePath("/app/train");

@@ -1,0 +1,38 @@
+# Architecture & Product Decisions (`DECISIONS.md`)
+
+## ADR-001: Incremental Monorepo Migration (`pnpm` + `Turborepo`)
+- **Context:** The repo currently has `app/` (Next.js 16) and `crm/` (Next.js 16) as independent npm projects. Moving both folders into `apps/web` and `apps/portal` in one shot risks breaking Vercel root-directory config and existing relative paths.
+- **Options:** (A) Hard move to `apps/web` + `apps/portal` immediately; (B) Add root `pnpm-workspace.yaml` + `turbo.json` referencing `app`, `crm`, and `packages/*` incrementally.
+- **Choice:** Option B — keep `app/` and `crm/` in place while extracting shared packages (`packages/ui`, `packages/config`, `packages/validators`, `packages/db`, `packages/auth`, `packages/chat`) consumed via workspace protocol.
+- **Reason:** Keeps the app deployable at every commit (Part A4) while achieving full monorepo benefits.
+
+## ADR-002: Removal of All AI/ML Features & MediaPipe
+- **Context:** `app/` includes `@mediapipe/tasks-vision`, `src/lib/ai/*`, `src/components/ai/*`, `src/app/api/ai/*`, and `crm/` includes `src/app/app/ai/*` and `reports-ai.ts`.
+- **Choice:** Delete all AI/ML dependencies, routes, components, and env vars; enforce via `scripts/check-no-ai.mjs` in CI and pre-commit. Replace MediaPipe form-check with Human Form Review (video upload -> coach timestamped annotations -> verdict card in chat). Replace AI meal scanner with IFCT manual logging + Meal Photo to Coach -> Meal Feedback Card -> Client Confirm.
+- **Reason:** Part C (No-AI Rule, absolute).
+
+## ADR-003: Brand Line & Accent Colour Token Alignment
+- **Context:** Existing `tokens.css` uses Electric Blue (`#0A84FF`) and `Inter` weights `400, 600, 700`. Part D8 specifies **Forge Ember `#FF5A1F`**, Dark `#000000`/`#0F0F10`/`#1C1C1E`/`#2C2C2E`, Light `#FFFFFF`/`#F5F5F7`/`#FFFFFF`/`#E5E5EA`, and `Inter` weights `400, 500, 600`.
+- **Choice:** Adopt **Forge Ember `#FF5A1F`** (with AA-compliant `#D9410A` / `#FFFFFF` on fill where needed for 4.5:1 contrast) and Part D8 surface/text tokens in `packages/ui` and `app/src/styles/tokens.css`. Keep brand line "FORGE — The Adaptive Training OS" strictly with the meaning: coach-adapted plans + deterministic, visible progression rules.
+- **Reason:** Binding Design Constitution (Part D8) and Part B.
+
+## ADR-004: Unified Database Choice — PostgreSQL + PostGIS with Drizzle ORM
+- **Context:** `app/` uses SQLite/Turso + Drizzle; `crm/` uses PostgreSQL + Prisma.
+- **Options:** (A) Standardize on Drizzle + PostgreSQL/PostGIS; (B) Standardize on Prisma + PostgreSQL/PostGIS.
+- **Choice:** Option A — Drizzle ORM (`drizzle-orm/node-postgres`) in `packages/db` for all unified/new domain tables (auth, chat, workouts, nutrition, marketplace, PostGIS gym locations, bookings, reviews, 1:1 PT, consent ledger, audit log), with a reversible SQLite-to-Postgres migration script (`packages/db/scripts/migrate-sqlite-to-pg.ts`). Keep `crm/` Prisma operational during incremental transition until routes migrate to `packages/db`.
+- **Reason:** Drizzle has zero cold-start binary engine overhead on Vercel serverless, native PostGIS SQL expression support, and matches `app/`'s existing schema conventions.
+
+## ADR-005: Map Provider — MapLibre GL JS behind MapsAdapter
+- **Context:** Gym marketplace needs interactive map + list with radius search and markers.
+- **Choice:** MapLibre GL JS (MIT, zero per-load licensing fee) with OpenStreetMap/MapTiler tiles behind a `MapsAdapter` interface, with a deterministic offline/sandbox tile & geocoding fallback.
+- **Reason:** Zero mandatory per-1000-map-load cost vs Google Maps Platform, while `MapsAdapter` allows swapping to Google Maps Platform if desired later.
+
+## ADR-006: Exercise Dataset Licensing
+- **Context:** `opengym-full-catalog.json` is AGPL-3.0, whereas `exercisedb-catalog.json` (1,323 exercises) and `MuscleMap` (`body-paths.ts`) are MIT.
+- **Choice:** Seed the exercise library from MIT-licensed `exercisedb-catalog.json` + IFCT public-domain Indian nutrition data (`food-db.ts`), avoiding AGPL-3.0 runtime data dependencies.
+- **Reason:** Protects commercial licensing clarity (Part A4 / Part H4).
+
+## ADR-007: Realtime Chat Transport — SSE + PostgreSQL Polling/Notify + Ably/Pusher Adapter
+- **Context:** Chat needs reliable delivery, receipts, typing indicators, and offline queue without vendor lock-in.
+- **Choice:** `ChatTransport` adapter supporting (a) Ably/Pusher in production, (b) SSE + Postgres/Redis pubsub for self-hosted/local dev, and (c) in-memory fake for tests. Client uses IndexedDB/localStorage outbox queue with idempotency keys and sequence ordering.
+- **Reason:** Works zero-config locally and in sandbox without external keys, and scales cleanly on Vercel serverless with Ably/Pusher.

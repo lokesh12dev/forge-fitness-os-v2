@@ -7,7 +7,7 @@ import { Download, Key, Plus, Send, ShieldAlert, Trash2, UploadCloud } from "luc
 import { Button } from "@/components/ui/button";
 import { DataTable, type DataColumn } from "@/components/ui/data-table";
 import { FilterBar, StatTile, Toast } from "@/components/ui/primitives";
-import type { ParsedImportRow } from "@/lib/reports-ai";
+import type { ParsedImportRow } from "@/lib/reports";
 import {
   createApiKeyAction,
   createWebhookSubscriptionAction,
