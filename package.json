@@ -1,0 +1,14 @@
+{
+  "name": "forge-fitness-os-monorepo",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.33.0",
+  "scripts": {
+    "check:no-ai": "node scripts/check-no-ai.mjs",
+    "check:copy": "node scripts/check-copy.mjs",
+    "check:secrets": "node scripts/check-secrets.mjs",
+    "lint": "pnpm --filter forge-fitness-os lint && pnpm --filter forge-crm lint",
+    "typecheck": "pnpm --filter forge-fitness-os typecheck && pnpm --filter forge-crm typecheck",
+    "test": "pnpm --filter forge-fitness-os test && pnpm --filter forge-crm test"
+  }
+}

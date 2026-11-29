@@ -5,7 +5,7 @@ import "./globals.css";
 
 const inter = Inter({
   subsets: ["latin"],
-  weight: ["400", "600", "700"],
+  weight: ["400", "500", "600"],
   variable: "--font-inter",
   display: "swap",
   adjustFontFallback: true,
@@ -35,7 +35,14 @@ const mono = JetBrains_Mono({
 });
 
 function resolveMetadataBase(): URL {
-  const candidates = [process.env.NEXT_PUBLIC_APP_URL, process.env.BETTER_AUTH_URL];
+  const candidates = [
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.BETTER_AUTH_URL,
+    process.env.VERCEL_PROJECT_PRODUCTION_URL
+      ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}`
+      : undefined,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined,
+  ];
   for (const raw of candidates) {
     if (raw && /^https?:\/\//i.test(raw)) {
       try {
@@ -45,7 +52,7 @@ function resolveMetadataBase(): URL {
       }
     }
   }
-  return new URL("https://forgefitness.app");
+  return new URL("http://127.0.0.1:3000");
 }
 
 export const metadata: Metadata = {

@@ -1,7 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { requireAuthContext, resolveScopedBranchIds } from "@/lib/auth";
 import { canAccessFinance, hasPermission } from "@/lib/rbac";
-import { aggregateGstrSummary, REPORT_CATALOG } from "@/lib/reports-ai";
+import { aggregateGstrSummary, REPORT_CATALOG } from "@/lib/reports";
 import { ReportsClient } from "@/components/reports-client";
 
 export default async function ReportsPage() {

@@ -6,7 +6,7 @@ import { Download, Printer, Send, Plus, FileJson } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FilterBar, Modal, StatTile, Toast } from "@/components/ui/primitives";
 import { formatMoney } from "@/lib/money";
-import type { ReportCatalogEntry } from "@/lib/reports-ai";
+import type { ReportCatalogEntry } from "@/lib/reports";
 import {
   createScheduledReportAction,
   sendDailyOwnerSummaryDigestAction,

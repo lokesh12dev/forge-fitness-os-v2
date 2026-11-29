@@ -17,7 +17,7 @@ import {
 import {
   resolveGroundedOrgAiQuery,
   validateMigrationCsvRows,
-} from "@/lib/reports-ai";
+} from "@/lib/reports";
 
 /* ─────────────────────────── CLASSES, WAITLIST & NPS ─────────────────────────── */
 
@@ -982,8 +982,6 @@ export async function askOrgAiAssistantAction(prompt: string) {
       tokensUsed: 185,
     },
   });
-
-  revalidatePath("/app/ai");
   return {
     ok: true as const,
     logId: log.id,
@@ -1058,8 +1056,6 @@ export async function approveAiDraftAction(logId: string) {
     diff: { draftType: draft.type, title: draft.title },
     ip: ctx.clientIp,
   });
-
-  revalidatePath("/app/ai");
   revalidatePath("/app");
   return { ok: true as const };
 }

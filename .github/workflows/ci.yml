@@ -1,0 +1,47 @@
+name: FORGE Fitness OS CI
+
+on:
+  pull_request:
+    branches: [master, main, integration/human-first-os]
+  push:
+    branches: [integration/human-first-os]
+
+jobs:
+  gates:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - name: Check No-AI Rule
+        run: node scripts/check-no-ai.mjs
+      - name: Check Secret Scan
+        run: node scripts/check-secrets.mjs
+      - name: Check Copy Budget
+        run: node scripts/check-copy.mjs
+      - name: Install app dependencies
+        working-directory: app
+        run: npm ci
+      - name: App typecheck, lint, test, build
+        working-directory: app
+        run: |
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run build
+      - name: Install crm dependencies
+        working-directory: crm
+        run: npm ci
+      - name: CRM typecheck, lint, test, build
+        working-directory: crm
+        run: |
+          npx prisma generate
+          npm run typecheck
+          npm run lint
+          npm test
+          npm run build
