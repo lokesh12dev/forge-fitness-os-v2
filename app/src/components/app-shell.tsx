@@ -7,6 +7,7 @@ import {
   BarChart3,
   Dumbbell,
   Flame,
+  MessageCircle,
   Play,
   User,
   Utensils,
@@ -50,10 +51,12 @@ function resolvePageTitle(pathname: string): string {
 export function AppShell({
   user,
   activeWorkout = null,
+  unreadChatCount = 0,
   children,
 }: {
   user: ShellUser;
   activeWorkout?: ActiveWorkoutRef;
+  unreadChatCount?: number;
   children: ReactNode;
 }) {
   const pathname = usePathname();
@@ -201,25 +204,34 @@ export function AppShell({
       />
 
       <div className="flex min-w-0 flex-1 flex-col">
-        <header
-          className={cn(
-            "sticky top-0 z-20 items-center justify-between gap-3 bg-canvas px-5 md:flex md:h-12 md:px-6",
-            activeWorkout ? "flex h-14" : "hidden",
-          )}
-        >
-          <span className="hidden text-[length:var(--font-caption-size)] font-semibold text-fg-secondary md:inline">
+        <header className="sticky top-0 z-20 flex h-14 items-center justify-between gap-3 bg-canvas/90 px-5 backdrop-blur-md md:h-12 md:px-6">
+          <span className="text-[length:var(--font-caption-size)] font-semibold text-fg-secondary">
             {title}
           </span>
 
-          {activeWorkout && (
+          <div className="ml-auto flex items-center gap-2">
+            {activeWorkout && (
+              <Link
+                href={`/app/train/${activeWorkout.id}`}
+                className="inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-subtle px-4 text-[length:var(--font-caption-size)] font-semibold text-accent-text md:hidden"
+              >
+                <Play className="size-3.5 fill-current" aria-hidden="true" />
+                <span>Resume</span>
+              </Link>
+            )}
             <Link
-              href={`/app/train/${activeWorkout.id}`}
-              className="ml-auto inline-flex min-h-11 items-center gap-2 rounded-full bg-accent-subtle px-4 text-[length:var(--font-caption-size)] font-semibold text-accent-text md:hidden"
+              href="/app/chat"
+              aria-label={unreadChatCount > 0 ? `Chat (${unreadChatCount} unread)` : "Chat"}
+              className="relative inline-flex min-h-11 min-w-11 items-center justify-center rounded-full text-fg hover:bg-surface"
             >
-              <Play className="size-3.5 fill-current" aria-hidden="true" />
-              <span>Resume</span>
+              <MessageCircle className="size-5" strokeWidth={1.75} aria-hidden="true" />
+              {unreadChatCount > 0 && (
+                <span className="absolute right-1.5 top-1.5 grid min-w-4 place-items-center rounded-full bg-accent-fill px-1 text-[11px] font-semibold leading-4 text-accent-on-fill tabular-nums">
+                  {unreadChatCount > 99 ? "99+" : unreadChatCount}
+                </span>
+              )}
             </Link>
-          )}
+          </div>
         </header>
 
         <main
