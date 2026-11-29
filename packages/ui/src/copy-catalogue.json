@@ -1,0 +1,36 @@
+{
+  "allowlist": [],
+  "titles": {
+    "login": "Sign in",
+    "businessLogin": "Business sign in",
+    "today": "Today",
+    "train": "Train",
+    "eat": "Eat",
+    "progress": "Progress",
+    "you": "You",
+    "chat": "Chat",
+    "gyms": "Gyms",
+    "formReview": "Form review",
+    "coachDesk": "Inbox"
+  },
+  "buttons": {
+    "signIn": "Sign in",
+    "createAccount": "Create account",
+    "tryDemo": "Try demo",
+    "start": "Start",
+    "book": "Book",
+    "send": "Send",
+    "add": "Add",
+    "save": "Save",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "messageCoach": "Message coach"
+  },
+  "helpers": {
+    "login": "Workouts, nutrition, and human coaching.",
+    "businessLogin": "For trainers, nutritionists, staff, and owners.",
+    "formReview": "Send a private set clip to your human coach.",
+    "eatCoach": "Estimates are approximate and made by a human coach.",
+    "medicalDisclaimer": "Fitness guidance only, not medical advice."
+  }
+}

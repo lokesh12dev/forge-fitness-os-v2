@@ -3,24 +3,24 @@
 :root {
   color-scheme: light;
 
-  /* Surfaces (Shade-separated, zero heavy borders) */
-  --token-bg: #F5F5F7;
-  --token-surface: #FFFFFF;
-  --token-surface-raised: #EAEAEE;
-  --token-divider: rgba(0, 0, 0, 0.08);
+  /* Surfaces (Part D8 Light Mode) */
+  --token-bg: #FFFFFF;
+  --token-surface: #F5F5F7;
+  --token-surface-raised: #FFFFFF;
+  --token-divider: #E5E5EA;
 
-  /* Text Hierarchy (100% / 62% AA / 35% Decorative) */
-  --token-text: #000000;
-  --token-text-secondary: rgba(0, 0, 0, 0.62);
-  --token-text-tertiary: rgba(0, 0, 0, 0.35);
+  /* Text Hierarchy */
+  --token-text: #1D1D1F;
+  --token-text-secondary: #6E6E73;
+  --token-text-tertiary: rgba(29, 29, 31, 0.42);
 
-  /* Signature Electric Blue Accent */
-  --token-accent: #0A84FF;
-  --token-accent-fill: #0066CC;
-  --token-accent-pressed: #0052A3;
-  --token-accent-text: #005BB8;
+  /* Signature Forge Ember Accent */
+  --token-accent: #E04810;
+  --token-accent-fill: #C93B08;
+  --token-accent-pressed: #A83006;
+  --token-accent-text: #B83506;
   --token-accent-on-fill: #FFFFFF;
-  --token-accent-subtle: rgba(10, 132, 255, 0.10);
+  --token-accent-subtle: rgba(255, 90, 31, 0.12);
 
   /* Semantic Status Only (PR, Error, Caution) */
   --token-success: #146328;
@@ -78,28 +78,28 @@
   --tap-target-min: 44px;
 }
 
-/* OLED Dark Theme */
+/* OLED Dark Theme (Part D8 Default) */
 [data-theme="dark"] {
   color-scheme: dark;
   --token-bg: #000000;
-  --token-surface: #1C1C1E;
-  --token-surface-raised: #2C2C2E;
-  --token-divider: rgba(255, 255, 255, 0.08);
-  --token-text: #FFFFFF;
-  --token-text-secondary: rgba(255, 255, 255, 0.60);
-  --token-text-tertiary: rgba(255, 255, 255, 0.35);
-  --token-accent: #0A84FF;
-  --token-accent-fill: #0066CC;
-  --token-accent-pressed: #0052A3;
-  --token-accent-text: #3898FF;
+  --token-surface: #0F0F10;
+  --token-surface-raised: #1C1C1E;
+  --token-divider: #2C2C2E;
+  --token-text: #F5F5F7;
+  --token-text-secondary: #8E8E93;
+  --token-text-tertiary: rgba(245, 245, 247, 0.40);
+  --token-accent: #FF5A1F;
+  --token-accent-fill: #C93B08;
+  --token-accent-pressed: #A83006;
+  --token-accent-text: #FF7847;
   --token-accent-on-fill: #FFFFFF;
-  --token-accent-subtle: rgba(10, 132, 255, 0.16);
+  --token-accent-subtle: rgba(255, 90, 31, 0.16);
   --token-success: #30D158;
   --token-success-subtle: rgba(48, 209, 88, 0.16);
-  --token-danger: #FF8A84;
-  --token-danger-subtle: rgba(255, 138, 132, 0.16);
-  --token-warning: #FFB340;
-  --token-warning-subtle: rgba(255, 179, 64, 0.16);
+  --token-danger: #FF453A;
+  --token-danger-subtle: rgba(255, 69, 58, 0.16);
+  --token-warning: #FF9F0A;
+  --token-warning-subtle: rgba(255, 159, 10, 0.16);
   --token-shadow-floating: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 
@@ -107,16 +107,16 @@
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --token-bg: #000000;
-    --token-surface: #1C1C1E;
-    --token-surface-raised: #2C2C2E;
-    --token-divider: rgba(255, 255, 255, 0.08);
-    --token-text: #FFFFFF;
-    --token-text-secondary: rgba(255, 255, 255, 0.60);
-    --token-text-tertiary: rgba(255, 255, 255, 0.35);
-    --token-accent: #0A84FF;
-    --token-accent-fill: #0066CC;
-    --token-accent-pressed: #0052A3;
-    --token-accent-text: #3898FF;
+    --token-surface: #0F0F10;
+    --token-surface-raised: #1C1C1E;
+    --token-divider: #2C2C2E;
+    --token-text: #F5F5F7;
+    --token-text-secondary: #8E8E93;
+    --token-text-tertiary: rgba(245, 245, 247, 0.40);
+    --token-accent: #FF5A1F;
+    --token-accent-fill: #C93B08;
+    --token-accent-pressed: #A83006;
+    --token-accent-text: #FF7847;
     --token-accent-on-fill: #FFFFFF;
     --token-accent-subtle: rgba(10, 132, 255, 0.16);
     --token-success: #30D158;
