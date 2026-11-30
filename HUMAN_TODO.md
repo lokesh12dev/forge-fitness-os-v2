@@ -1,4 +1,51 @@
-# Launch checklist
+# Owner actions
+
+## Written permission for IFCT
+
+1. Request commercial redistribution and derived-recipe permission for IFCT
+   2017 from nin@ap.nic.in and ifct2017@gmail.com.
+2. Specify which source columns, recipe outputs, formats and storage locations
+   FORGE will use. Retain the written licence and attribution terms privately.
+3. Confirm what may be used with the reviewer and a named nutritionist before
+   opening the production catalogue. The interim path is manual meal logging
+   and human coaching. IFCT commercial rights remain unverified.
+
+## Supabase access for v4
+
+1. Authorize the local CLI using `npx supabase login` and select project
+   `ysucthlynhbxrpyaiphv`. Confirm the free project is active. If paused, restore
+   it in the dashboard.
+2. Put the project URL, public anon/publishable key, server-only service-role
+   key and the database connection string in a git-ignored env file. Use the
+   Session pooler or direct connection for inspection and `pg_dump`, and the
+   Transaction pooler for Vercel runtime. Save secrets in Vercel Preview only.
+3. Before applying any change, inventory the project's schemas, auth user
+   count, and Storage bucket names and counts. Save a schema dump and row counts
+   under git-ignored `.forge-private/backups/`. Keep existing data untouched.
+4. Finish the application cutover and test reversible migrations and RLS on the
+   dedicated FORGE schema, then seed only the isolated Demo environment. The
+   existing PostgreSQL types do not constitute a deployed Supabase migration.
+5. Supply a preview-only automation access method if the signed-in browser
+   cannot open the feature preview. Leave project deployment protection on.
+
+## Listing and policy approvals
+
+1. Supply the verified branch URLs that may be linked in the directory. Confirm
+   Leo Fitness and Aalmighty addresses, the occupant at the historic Fitness
+   One address, F45 status and each flagged operating schedule. Provide rights
+   for real photos, trainer videos, GLB or 360 assets before publication.
+2. Provide the business grievance contact, entity details, retention schedule
+   and written counsel review for privacy, consumer terms, ad disclosures,
+   refunds and coach conduct. The accessible policy drafts are for review.
+3. Supply optional Razorpay test key ID, test secret and webhook secret in the
+   preview environment only. Confirm the demo-to-real pricing and refund
+   policy before any monetary checkout.
+4. Supply optional Google Maps and Places keys only if Google-backed attributed
+   content is required. The default marketplace loads OpenStreetMap.
+5. Select email, web push and optional WhatsApp delivery credentials only when
+   the corresponding opt-in and service flows are ready for isolated testing.
+
+## Earlier launch checklist
 
 ## Account access and deployment
 

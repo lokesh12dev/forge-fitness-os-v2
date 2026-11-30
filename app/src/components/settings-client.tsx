@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Check,
   CreditCard,
@@ -719,6 +720,10 @@ export function SettingsClient({
       {/* Privacy & Data Sheet */}
       <Sheet open={activeSheet === "privacy"} onClose={() => setActiveSheet(null)} title="Privacy &amp; Data">
         <div className="space-y-5">
+          <nav aria-label="Policies" className="flex flex-wrap gap-4">
+            <Link href="/policy/privacy" className="inline-flex min-h-11 items-center text-accent-text">Privacy policy</Link>
+            <Link href="/policy/terms" className="inline-flex min-h-11 items-center text-accent-text">Terms of use</Link>
+          </nav>
           <SegmentedControl
             label="Profile visibility"
             value={visibility}

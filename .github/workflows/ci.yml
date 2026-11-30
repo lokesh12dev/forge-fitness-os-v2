@@ -20,6 +20,10 @@ jobs:
         run: node scripts/check-secrets.mjs
       - name: Check Copy Budget
         run: node scripts/check-copy.mjs
+      - name: Verify source data and map evidence
+        run: |
+          node scripts/build-directory-seed.mjs --check
+          node scripts/verify-map.mjs
       - name: Install app dependencies
         working-directory: app
         run: npm ci

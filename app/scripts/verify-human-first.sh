@@ -19,6 +19,7 @@ RAZORPAY_KEY_SECRET=$(openssl rand -hex 32)
 export RAZORPAY_WEBHOOK_SECRET
 RAZORPAY_WEBHOOK_SECRET=$(openssl rand -hex 32)
 export FORGE_E2E_ISOLATED=1
+export DEMO_MODE=true
 
 npm run db:migrate
 if [[ "${1:-}" == "--all" ]]; then
@@ -29,5 +30,5 @@ if [[ "${1:-}" == "--all" ]]; then
   npm run build
   npm run test:e2e -- --workers=1
 else
-  npm run test:e2e -- tests/human-coaching.spec.ts
+  npm run test:e2e -- tests/human-coaching.spec.ts tests/v4-marketplace.spec.ts --workers=1
 fi

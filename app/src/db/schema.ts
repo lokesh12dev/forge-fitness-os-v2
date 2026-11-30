@@ -10,6 +10,7 @@ import {
 
 export * from "./human-schema";
 export * from "./marketplace-schema";
+export * from "./directory-schema";
 
 /* ─────────────────────────── USERS ─────────────────────────── */
 

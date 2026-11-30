@@ -35,3 +35,14 @@
   invites, assignments and calendar adoption.
 - Added price and tour filters, owner-uploaded GLB tours with admin review,
   and confirmed-spend sponsored ranking with Razorpay integration.
+
+## v4 Chennai marketplace
+
+- Seeded 28 directory listings with source-labelled rates, hours, conflict
+  handling and reviewed approximate OpenStreetMap coordinates.
+- Added Chennai search, map, map-aware filters, claims and suggestions, and a
+  pending-request queue for MFA-authenticated administrators.
+- Added a gated catalogue for eight FORGE Demo gyms with 40 original scene
+  stills, responsive images and lazy keyboard-operable 3D views.
+- Added source and geocode checks, marketplace browser tests and a generated
+  route inventory and page ledger.

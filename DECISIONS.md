@@ -101,3 +101,25 @@ because the inferred pnpm installer failed in the hosted build.
 - A verified gym with an owner-supplied pin can show its location on demand
   using the OpenStreetMap embed. Directions remain accessible as a link.
   [OpenStreetMap attribution and licensing](https://www.openstreetmap.org/copyright)
+
+## v4 Chennai data and preview isolation
+
+- Put the PDF transcription and reviewed geocodes in separate versioned
+  data files. Seed the app's existing database additively. Store each public
+  record independently of the operator marketplace. The preview's SQLite
+  schema keeps real branch data, operator records, and demo content separate.
+- Adopt the latest quality law for listing imagery. The seven directory
+  illustrations are original isometric diagrams exported to WebP. Each of the
+  eight demo gyms has a different palette and zone arrangement. An offline
+  Playwright render pipeline exports five angles from the same scene used by
+  the interactive viewer.
+- The one-time OpenStreetMap lookup found locality centroids. Every published
+  Tier R point is approximate. Leave four disputed or historic locations
+  unpinned. Group co-located listings under one map marker with separate links.
+- Preview compute keeps the existing isolated SQLite adapter unless a separate
+  persistent integration is built. The project currently has no accessible
+  Supabase credentials on this host. Record that dependency before migrations
+  and keep live storage outside all browser fixtures.
+- Resolve the v4 Demo tier as a gated catalogue for this increment. The eight
+  fictional gym pages contain rendered tours and programme information. Demo
+  commerce, scheduling, real staff links and review history remain open.

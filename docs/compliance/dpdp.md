@@ -22,3 +22,16 @@ Owner listing review currently relies on evidence checked outside the app.
 Store only the evidence necessary to verify a business under the approved
 policy. The public listing should contain only staff details and contact
 numbers that the gym is authorized to publish.
+
+## v4 official dates
+
+MeitY's G.S.R. 846(E) has three commencement stages. Rules 1, 2, and
+17 through 21 began on publication. Rule 4 begins one year after publication.
+Rules 3, 5 through 16, 22 and 23 begin eighteen months after publication.
+The Act itself has a separately notified staged timetable under G.S.R. 843(E).
+The MeitY policy index also lists a December 2025 corrigendum.
+
+- [Rules and corrigendum index](https://www.meity.gov.in/documents/act-and-policies/digital-personal-data-protection-rules-2025-gDOxUjMtQWa?pageTitle=Digital-Personal-Data-Protection-Rules-2025)
+- [Rule text in the Gazette](https://www.meity.gov.in/static/uploads/2025/11/53450e6e5dc0bfa85ebd78686cadad39.pdf)
+- [Act commencement notification](https://www.meity.gov.in/static/uploads/2025/11/c56ceae6c383460ca69577428d36828b.pdf)
+- [CCPA dark patterns guidelines](https://consumeraffairs.nic.in/sites/default/files/The%20Guidelines%20for%20Prevention%20and%20Regulation%20of%20Dark%20Patterns%2C%202023.pdf)

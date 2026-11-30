@@ -38,6 +38,7 @@ export default async function BusinessGymPage({ searchParams }: { searchParams: 
     <main className="mx-auto max-w-2xl space-y-6 px-5 py-8">
       <Link href="/business/inbox" className="inline-flex min-h-11 items-center text-accent-text">Inbox</Link>
       <h1 className="text-[length:var(--font-title-size)] font-semibold tracking-tight">{isAdmin ? "Listing review" : "Gym listings"}</h1>
+      {isAdmin && <Link href="/business/directory" className="inline-flex min-h-11 items-center text-accent-text">Directory requests</Link>}
       {result && messages.has(result) && <p role="status">{messages.get(result)}</p>}
       {isAdmin && listings.length === 0 && <p className="text-fg-secondary">No listings awaiting review.</p>}
       {listings.map((gym) => (

@@ -1,3 +1,7 @@
+import { DemoGymDetail } from "@/components/demo-gym/detail";
+import { findDemoGym } from "@/lib/demo-gyms";
+import { DirectoryDetail } from "@/components/directory-detail";
+import { findDirectoryListing } from "@/lib/gym-directory";
 import { GymLocationMap } from "@/components/gym-location-map";
 import { GymTour } from "@/components/gym-tour";
 import type { Metadata } from "next";
@@ -11,11 +15,18 @@ import { Button, ButtonLink, ListGroup, ListRow } from "@/components/ui";
 import { findListing, formatPrice, formatVisit } from "@/lib/marketplace";
 import { reserveVisit } from "../../actions";
 
-type Props = { params: Promise<{ city: string; slug: string }> };
+type Props = { params: Promise<{ city: string; slug: string }>; searchParams: Promise<{ section?: string | string[] }> };
 const loadGym = cache(findListing);
+const loadDemo = cache(findDemoGym);
+const loadDirectory = cache(findDirectoryListing);
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { city, slug } = await params;
+  const directory = city === "chennai" ? await loadDirectory(slug) : null;
+  if (directory) return { title: directory.record.name + " · FORGE", description: directory.record.address };
+  const demo = city === "chennai" ? await loadDemo(slug) : null;
+  if (demo) return { title: demo.name + " · FORGE", description: demo.description, robots: { index: false },
+    openGraph: { title: demo.name, description: demo.description, images: [`/demo-galleries/${demo.id}/1-900.webp`] } };
   const gym = await loadGym(city, slug);
   if (!gym) return { title: "Gym unavailable · FORGE", robots: { index: false } };
   return {
@@ -26,8 +37,12 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   };
 }
 
-export default async function GymDetailPage({ params }: Props) {
+export default async function GymDetailPage({ params, searchParams }: Props) {
   const { city, slug } = await params;
+  const directory = city === "chennai" ? await loadDirectory(slug) : null;
+  if (directory) return <DirectoryDetail record={directory.record} geocode={directory.geocode} />;
+  const demo = city === "chennai" ? await loadDemo(slug) : null;
+  if (demo) return <DemoGymDetail gym={demo} tab={(await searchParams).section} />;
   const gym = await loadGym(city, slug);
   if (!gym) notFound();
   const [user, visits, reviews, tours] = await Promise.all([

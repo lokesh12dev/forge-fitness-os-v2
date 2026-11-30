@@ -1,0 +1,870 @@
+[
+  {
+    "id": "01",
+    "slug": "slam-thoraipakkam",
+    "name": "SLAM Lifestyle & Fitness Studio",
+    "listingType": "studio",
+    "area": "Thoraipakkam",
+    "region": "OMR",
+    "address": "Plot 3 & 4, 200 Feet Radial Road, opp. Chennai One, 600097",
+    "hours": {
+      "text": "Daily 5:30 AM–11 PM",
+      "source": "Branch operator",
+      "reliableSchedule": [
+        {
+          "days": "daily",
+          "opens": "05:30",
+          "closes": "23:00"
+        }
+      ],
+      "conflict": false
+    },
+    "phone": "+91 98417 80222",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "BRANCH",
+        "source": "Branch operator",
+        "label": "1 month",
+        "inr": 4500
+      },
+      {
+        "basis": "BRANCH",
+        "source": "Branch operator",
+        "label": "3 months",
+        "inr": 8000
+      },
+      {
+        "basis": "BRANCH",
+        "source": "Branch operator",
+        "label": "6 months",
+        "inr": 12000
+      },
+      {
+        "basis": "BRANCH",
+        "source": "Branch operator",
+        "label": "12 months",
+        "inr": 18000
+      },
+      {
+        "basis": "BRANCH",
+        "source": "Branch operator",
+        "label": "Registration",
+        "inr": 1000
+      }
+    ],
+    "pricingNote": null,
+    "facilities": "Strength, cardio, personal training, steam bath",
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "02",
+    "slug": "cult-sholinganallur",
+    "name": "Cult Gym",
+    "listingType": "gym",
+    "area": "Sholinganallur",
+    "region": "OMR",
+    "address": "2nd Floor, 269 Rajiv Gandhi Salai, 600119",
+    "hours": {
+      "text": "Monday 6 AM–10 PM only. Weekly hours unconfirmed.",
+      "source": "Google Maps",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 95381 36648",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "SNAPSHOT",
+        "source": "MakeMyFitness, Oct 2026",
+        "label": "cultpass ELITE 1 month",
+        "inr": 7344
+      },
+      {
+        "basis": "SNAPSHOT",
+        "source": "MakeMyFitness, Oct 2026",
+        "label": "cultpass ELITE 12 months",
+        "inr": 17250
+      }
+    ],
+    "pricingNote": "Branch rate unavailable. Check eligibility and live checkout.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "03",
+    "slug": "tribe-fortis",
+    "name": "Tribe Fortis",
+    "listingType": "coached_outdoor",
+    "area": "Sholinganallur",
+    "region": "OMR",
+    "address": "Old 155/New 16 TNHB Main Road, 600119",
+    "hours": {
+      "text": "Daily 5:30 AM–10 PM. Check batch timetable.",
+      "source": "Venue",
+      "reliableSchedule": [
+        {
+          "days": "daily",
+          "opens": "05:30",
+          "closes": "22:00"
+        }
+      ],
+      "conflict": false
+    },
+    "phone": "+91 91505 16579",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "BRANCH",
+        "source": "Tribe Active, up-front",
+        "label": "1 month",
+        "inr": 3000
+      },
+      {
+        "basis": "BRANCH",
+        "source": "Tribe Active, up-front",
+        "label": "3 months",
+        "inr": 7500
+      },
+      {
+        "basis": "BRANCH",
+        "source": "Tribe Active, up-front",
+        "label": "6 months",
+        "inr": 12999
+      }
+    ],
+    "pricingNote": "Separate running plan available.",
+    "facilities": "Team games, strength and conditioning on outdoor turf. Free first session advertised.",
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "04",
+    "slug": "induce-fitness",
+    "name": "Induce Fitness Studio",
+    "listingType": "studio",
+    "area": "Sholinganallur",
+    "region": "OMR",
+    "address": "3rd Floor, Vaikund Complex, Ezhil Nagar, 600119",
+    "hours": {
+      "text": "Mon–Sat 5 AM–10 PM, Sun 6 AM–1 PM. LyfSkills lists different hours.",
+      "source": "Operator and LyfSkills",
+      "reliableSchedule": [],
+      "conflict": true
+    },
+    "phone": "+91 93426 21948",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact studio.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "05",
+    "slug": "slam-sholinganallur",
+    "name": "SLAM Lifestyle & Fitness Studio",
+    "listingType": "studio",
+    "area": "Sholinganallur",
+    "region": "OMR",
+    "address": "No. 40, 2nd Floor, Rajiv Gandhi Salai, opp. RTO office, 600119",
+    "hours": {
+      "text": "Mon–Sat 5:30 AM–10 PM, Sun 5:30 AM–9 PM. Confirm with the studio.",
+      "source": "LyfSkills",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 87786 66066",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact studio.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "06",
+    "slug": "pink-sholinganallur",
+    "name": "Pink Fitness",
+    "listingType": "womens_only",
+    "area": "Sholinganallur",
+    "region": "OMR",
+    "address": "285/1A1 Kalaignar Karunanidhi Road, 600119",
+    "hours": {
+      "text": "Mon–Sat 6 AM–8 PM, Sun closed.",
+      "source": "Owner’s directory",
+      "reliableSchedule": [
+        {
+          "days": "weekday",
+          "opens": "06:00",
+          "closes": "20:00"
+        }
+      ],
+      "conflict": false
+    },
+    "phone": "+91 93635 35285",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact gym.",
+    "facilities": "Free fitness check advertised.",
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "07",
+    "slug": "burn-out-sholinganallur",
+    "name": "Burn Out Unisex Fitness Studio",
+    "listingType": "gym",
+    "area": "Sholinganallur",
+    "region": "OMR",
+    "address": "479/1A Rajiv Gandhi Salai, near Hotel Gateway, 600119",
+    "hours": {
+      "text": "Mon–Sat 5 AM–10 PM, Sun 7 AM–8 PM.",
+      "source": "Directory",
+      "reliableSchedule": [
+        {
+          "days": "weekday",
+          "opens": "05:00",
+          "closes": "22:00"
+        },
+        {
+          "days": "sun",
+          "opens": "07:00",
+          "closes": "20:00"
+        }
+      ],
+      "conflict": false
+    },
+    "phone": "+91 76393 23334",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact gym.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "08",
+    "slug": "slam-palavakkam",
+    "name": "SLAM Lifestyle & Fitness Studio",
+    "listingType": "studio",
+    "area": "Palavakkam ECR",
+    "region": "ECR",
+    "address": "4-192/A Kamar Arcade, 2nd Floor, SH 49/ECR, opp. Starbucks, 600041",
+    "hours": {
+      "text": "Listed as 24 hours. Confirm access and staffing.",
+      "source": "Google Maps",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 89258 31814",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "3P",
+        "source": "Justdial and Growfitter",
+        "label": "1 day",
+        "inr": 500
+      },
+      {
+        "basis": "3P",
+        "source": "Justdial and Growfitter",
+        "label": "1 month",
+        "inr": 3540
+      },
+      {
+        "basis": "3P",
+        "source": "Justdial and Growfitter",
+        "label": "3 months",
+        "inr": 8260
+      },
+      {
+        "basis": "3P",
+        "source": "Justdial and Growfitter",
+        "label": "6 months",
+        "inr": 11800
+      },
+      {
+        "basis": "3P",
+        "source": "Justdial and Growfitter",
+        "label": "12 months",
+        "inr": 17700
+      }
+    ],
+    "pricingNote": null,
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "09",
+    "slug": "burn-out-kottivakkam",
+    "name": "Burn Out Unisex Fitness Studio",
+    "listingType": "gym",
+    "area": "Kottivakkam ECR",
+    "region": "ECR",
+    "address": "No. 1/74, SH 49/ECR, above KFC, Venkateswara Nagar, 600041",
+    "hours": {
+      "text": "Mon–Sat 5 AM–10 PM, Sun 6:30 AM–8 PM on Justdial. Google Maps lists Monday until 11 PM.",
+      "source": "Justdial and Google Maps",
+      "reliableSchedule": [],
+      "conflict": true
+    },
+    "phone": "+91 76398 08182",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "3P",
+        "source": "Justdial",
+        "label": "1 month",
+        "inr": 2500
+      },
+      {
+        "basis": "3P",
+        "source": "Justdial",
+        "label": "12 months",
+        "inr": 9999
+      }
+    ],
+    "pricingNote": null,
+    "facilities": "Steam, lockers, lift access.",
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "10",
+    "slug": "pink-thiruvanmiyur",
+    "name": "Pink Fitness",
+    "listingType": "womens_only",
+    "area": "Thiruvanmiyur ECR",
+    "region": "ECR",
+    "address": "Basement, Block 1, Abishek Ramaniyam, No. 68 ECR, near Thiruvanmiyur RTO, 600041",
+    "hours": {
+      "text": "Mon–Sat 6 AM–8 PM, Sun closed per the operator. AlphaCoach lists a 9 PM closing.",
+      "source": "Operator and AlphaCoach",
+      "reliableSchedule": [],
+      "conflict": true
+    },
+    "phone": "+91 93453 03005",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "3P",
+        "source": "AlphaCoach",
+        "label": "1 month",
+        "inr": 3999
+      },
+      {
+        "basis": "3P",
+        "source": "AlphaCoach",
+        "label": "3 months",
+        "inr": 7999
+      },
+      {
+        "basis": "3P",
+        "source": "AlphaCoach",
+        "label": "6 months",
+        "inr": 9999
+      },
+      {
+        "basis": "3P",
+        "source": "AlphaCoach",
+        "label": "12 months",
+        "inr": 14999
+      },
+      {
+        "basis": "3P",
+        "source": "Growfitter",
+        "label": "7-day reference",
+        "inr": 1500
+      }
+    ],
+    "pricingNote": null,
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "11",
+    "slug": "muscle-monk",
+    "name": "The Muscle Monk",
+    "listingType": "studio",
+    "area": "Thiruvanmiyur",
+    "region": "ECR",
+    "address": "M-124, 2nd Floor, 2nd Main Road, Thiruvalluvar Nagar, 600041",
+    "hours": {
+      "text": "Monday 5:30 AM–10 PM only. Weekly hours unconfirmed.",
+      "source": "Google Maps",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 73585 87844",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact studio.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "12",
+    "slug": "leo-fitness",
+    "name": "Leo Fitness Studio",
+    "listingType": "studio",
+    "area": "Thiruvanmiyur ECR",
+    "region": "ECR",
+    "address": "M-754, 2nd Floor, 8th Main Road, Thiruvalluvar Nagar, near RTO",
+    "hours": {
+      "text": "Slots 5:30 AM–10 PM.",
+      "source": "FITPASS",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": null,
+    "status": "directory",
+    "locationStatus": "unconfirmed",
+    "pricing": [],
+    "pricingNote": "Contact studio.",
+    "facilities": null,
+    "caveat": "A similarly named Google Maps listing points to Kaveri Nagar, Kottivakkam.",
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "13",
+    "slug": "golden-globe",
+    "name": "Golden Globe Gym",
+    "listingType": "gym",
+    "area": "Palavakkam ECR",
+    "region": "ECR",
+    "address": "No. 1/87, 2nd Floor, ECR, opp. first signal at Periyar Street",
+    "hours": {
+      "text": "Slots 5:30 AM–8:30 PM. No Sunday slots.",
+      "source": "FITPASS",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 98840 34118",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact gym.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "14",
+    "slug": "golds-adyar",
+    "name": "Gold’s Gym",
+    "listingType": "gym",
+    "area": "Adyar",
+    "region": null,
+    "address": "No. 7, 1st Street Avenue, Shastri Nagar, 600020",
+    "hours": {
+      "text": "Mon–Sat 6 AM–10 PM, Sun 8 AM–5 PM.",
+      "source": "Owner’s directory",
+      "reliableSchedule": [
+        {
+          "days": "weekday",
+          "opens": "06:00",
+          "closes": "22:00"
+        },
+        {
+          "days": "sun",
+          "opens": "08:00",
+          "closes": "17:00"
+        }
+      ],
+      "conflict": false
+    },
+    "phone": "+91 75500 66903",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "EDITORIAL",
+        "source": "LBB",
+        "label": "12 months",
+        "inr": 25000
+      }
+    ],
+    "pricingNote": "Ask the branch for its current quote.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "15",
+    "slug": "slam-adyar",
+    "name": "SLAM Lifestyle & Fitness Studio",
+    "listingType": "studio",
+    "area": "Adyar (Gandhi Nagar)",
+    "region": null,
+    "address": "No. 45/47, basement, 1st Main Road, Gandhi Nagar, 600020",
+    "hours": {
+      "text": "Monday listed as 24 hours. Verify with the branch.",
+      "source": "Google Maps",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 99441 09756",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "EDITORIAL",
+        "source": "LBB",
+        "label": "12 months",
+        "inr": 17700
+      }
+    ],
+    "pricingNote": "Associated with the Adyar listing. Confirm the rate at this branch.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "16",
+    "slug": "fitnessone-showroom",
+    "name": "FitnessOne",
+    "listingType": "equipment_store",
+    "area": "Adyar (Indira Nagar)",
+    "region": null,
+    "address": "No. 86, 1st Avenue, opp. Corporation Bank, 600020",
+    "hours": {
+      "text": "Showroom daily 10:30 AM–8:30 PM.",
+      "source": "Showroom",
+      "reliableSchedule": [
+        {
+          "days": "daily",
+          "opens": "10:30",
+          "closes": "20:30"
+        }
+      ],
+      "conflict": false
+    },
+    "phone": "+91 96000 03705",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": null,
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "17",
+    "slug": "aalmighty-fitness",
+    "name": "Aalmighty Fitness Studio",
+    "listingType": "studio",
+    "area": "Besant Nagar",
+    "region": null,
+    "address": "152 Annai Velankanni Road, Vannanthurai, 600090",
+    "hours": {
+      "text": "Split Monday hours. FITPASS lists no Sunday slots.",
+      "source": "Owner’s directory and FITPASS",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 89390 18666",
+    "status": "directory",
+    "locationStatus": "unconfirmed",
+    "pricing": [],
+    "pricingNote": "Contact studio.",
+    "facilities": null,
+    "caveat": "Growfitter and magicpin list 60/104 instead.",
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "18",
+    "slug": "o2-besant-nagar",
+    "name": "O2 Health Studio",
+    "listingType": "studio",
+    "area": "Besant Nagar",
+    "region": null,
+    "address": "E18, 16th Cross Street, above Canara Bank, GOCHS Colony, 600090",
+    "hours": {
+      "text": "Monday 5–11 AM and 4:30–10 PM. Confirm other days.",
+      "source": "Owner’s directory",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 90947 91924",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact studio for this branch’s rate.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "18b",
+    "slug": "o2-thoraipakkam",
+    "name": "O2 Health Studio",
+    "listingType": "studio",
+    "area": "Thoraipakkam OMR",
+    "region": "OMR",
+    "address": "No:320, OMR, Customs Colony Road, Ellaiamman Nagar, Okkiyam, 600097",
+    "hours": {
+      "text": "Hours unconfirmed.",
+      "source": "Owner’s directory",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "095512 77275",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact studio.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "18c",
+    "slug": "o2-nungambakkam",
+    "name": "O2 Health Studio",
+    "listingType": "studio",
+    "area": "Nungambakkam",
+    "region": null,
+    "address": "18 Khader Nawaz Khan Road, Thousand Lights West, 600006",
+    "hours": {
+      "text": "Hours unconfirmed.",
+      "source": "Owner’s directory",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "090947 91920",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "EDITORIAL",
+        "source": "LBB",
+        "label": "12 months",
+        "inr": 21562
+      }
+    ],
+    "pricingNote": null,
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "19",
+    "slug": "anytime-anna-nagar",
+    "name": "Anytime Fitness",
+    "listingType": "gym",
+    "area": "Anna Nagar",
+    "region": null,
+    "address": "Plot 3978, 2nd Floor, S Block, 6th Avenue, 600040",
+    "hours": {
+      "text": "Chain advertises 24/7 member access. Google Maps lists Monday 5 AM–10:30 PM. Staffed hours unconfirmed.",
+      "source": "Chain and Google Maps",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 81240 87777",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact gym.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "20",
+    "slug": "cult-anna-nagar",
+    "name": "Cult Anna Nagar",
+    "listingType": "gym",
+    "area": "Anna Nagar Tower Metro",
+    "region": null,
+    "address": "3rd and 4th Floors, No. 292, Z Block, 2nd Avenue, 600040",
+    "hours": {
+      "text": "Monday 6 AM–10 PM. Confirm class times.",
+      "source": "Google Maps",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 73059 46839",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Branch rate unavailable.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "21",
+    "slug": "fitness-one-historic",
+    "name": "Fitness One (historic)",
+    "listingType": "historical",
+    "area": "Anna Nagar West",
+    "region": null,
+    "address": "670 Sarovar Building, School Road, near SBOA School, 600102",
+    "hours": {
+      "text": "Historic only.",
+      "source": "Owner’s directory",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": null,
+    "status": "historical_listing",
+    "locationStatus": "unconfirmed",
+    "pricing": [],
+    "pricingNote": null,
+    "facilities": null,
+    "caveat": "Historic listing, current occupant differs. Google Maps lists SLAM at this address.",
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "22",
+    "slug": "the-quad",
+    "name": "The Quad",
+    "listingType": "coached_group",
+    "area": "Anna Nagar",
+    "region": null,
+    "address": "Y-209, 2nd Avenue, Y Block, 600040",
+    "hours": {
+      "text": "Class-based. Ask for the batch timetable.",
+      "source": "Owner’s directory",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 97907 77539",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact studio.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "23",
+    "slug": "f45-anna-nagar",
+    "name": "F45 Training",
+    "listingType": "historical",
+    "area": "Anna Nagar",
+    "region": null,
+    "address": "3, 2nd Avenue, AB Block, Shanthi Colony, 600040",
+    "hours": {
+      "text": "Hours unconfirmed.",
+      "source": "Owner’s directory",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 98404 91111",
+    "status": "unverified",
+    "locationStatus": "unconfirmed",
+    "pricing": [],
+    "pricingNote": null,
+    "facilities": null,
+    "caveat": "Status unconfirmed. Confirm before travelling. Missing from the current official studio finder.",
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "24",
+    "slug": "cult-t-nagar",
+    "name": "Cult Gym",
+    "listingType": "gym",
+    "area": "T. Nagar",
+    "region": null,
+    "address": "2nd Floor, No. 33, Venkatanarayana Road, 600017",
+    "hours": {
+      "text": "Daily 6 AM–10 PM.",
+      "source": "Daily Sweat Maps snapshot",
+      "reliableSchedule": [
+        {
+          "days": "daily",
+          "opens": "06:00",
+          "closes": "22:00"
+        }
+      ],
+      "conflict": false
+    },
+    "phone": "+91 99164 81794",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Branch rate unavailable.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "25",
+    "slug": "pink-t-nagar",
+    "name": "Pink Fitness",
+    "listingType": "womens_only",
+    "area": "T. Nagar",
+    "region": null,
+    "address": "No. 29, Dr. Nair Road, opp. Grand Sweets, 600017",
+    "hours": {
+      "text": "Mon–Sat 6 AM–8 PM, Sun closed.",
+      "source": "Owner’s directory",
+      "reliableSchedule": [
+        {
+          "days": "weekday",
+          "opens": "06:00",
+          "closes": "20:00"
+        }
+      ],
+      "conflict": false
+    },
+    "phone": "+91 95000 50669",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [
+      {
+        "basis": "EDITORIAL",
+        "source": "LBB",
+        "label": "12 months",
+        "inr": 20000
+      }
+    ],
+    "pricingNote": "Confirm current rates with the branch.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  },
+  {
+    "id": "26",
+    "slug": "athics-velachery",
+    "name": "Athics Fitness Unisex Gym",
+    "listingType": "gym",
+    "area": "Velachery",
+    "region": null,
+    "address": "No. 91, MK Towers 1, Alayaman Nagar 2nd Street, Ram Nagar",
+    "hours": {
+      "text": "Slots 5:30 AM–10 PM.",
+      "source": "FITPASS",
+      "reliableSchedule": [],
+      "conflict": false
+    },
+    "phone": "+91 86809 60088",
+    "status": "directory",
+    "locationStatus": "pending",
+    "pricing": [],
+    "pricingNote": "Contact gym.",
+    "facilities": null,
+    "caveat": null,
+    "asOf": "2026-11-30"
+  }
+]

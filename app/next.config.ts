@@ -39,6 +39,12 @@ const nextConfig: NextConfig = {
         ],
       },
       {
+        source: "/gyms",
+        headers: [
+          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(self)" },
+        ],
+      },
+      {
         source: "/app/form-check",
         headers: [
           { key: "Permissions-Policy", value: "camera=(self), microphone=(), geolocation=()" },

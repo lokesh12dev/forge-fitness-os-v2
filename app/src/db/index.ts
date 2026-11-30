@@ -31,7 +31,7 @@ function resolveLocalDbUrl(): string {
 }
 
 function isolatedPreview(): boolean {
-  if (process.env.FORGE_ISOLATED_PREVIEW !== "1") return false;
+  if (process.env.FORGE_ISOLATED_PREVIEW !== "1" && process.env.VERCEL_ENV !== "preview") return false;
   if (process.env.VERCEL_ENV === "production") {
     throw new Error("Isolated preview storage is unavailable in production.");
   }

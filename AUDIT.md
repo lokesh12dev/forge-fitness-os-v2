@@ -108,3 +108,21 @@ The PostgreSQL schema is a migration target. The old public Vercel login is
 separate from the local build. The linked Vercel project assigns the same Turso variables to Preview and
 Production. The feature preview uses deployment-scoped storage isolation
 and a separate auth secret.
+
+## v4 baseline audit
+
+The branch started at `511075e`. The athlete app runs Next.js with
+SQLite/Turso and Drizzle. CRM still uses Prisma. The Drizzle PostgreSQL
+schema is disconnected. The authenticated Supabase CLI has no session on
+this host. No migration or backup was performed against the owner project.
+
+The previous catalogue lacked all Chennai directory rows and Tier D scenes.
+The new database seed contains both tiers. The public directory excludes
+marketplace-only features. The demo catalogue requires `DEMO_MODE=true` and
+has no test account seed. The private role suites require durable, isolated
+staging storage before their deployed pass.
+
+The remaining architecture, feature and evidence gaps are ordered in
+[TRACE.md](TRACE.md). Generated route, database and environment inventories
+are in [docs/INVENTORY.md](docs/INVENTORY.md). Source and map provenance are
+in [docs/data/README.md](docs/data/README.md).

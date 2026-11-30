@@ -228,3 +228,61 @@
   opacity: 1;
   transform: translateY(0);
 }
+
+@layer components {
+  .forge-map-surface.leaflet-container,
+  .forge-map-surface {
+    height: clamp(17rem, 52vw, 26rem);
+    background-color: var(--token-surface);
+    background-image: linear-gradient(var(--token-divider) 1px, transparent 1px),
+      linear-gradient(90deg, var(--token-divider) 1px, transparent 1px);
+    background-size: var(--space-8) var(--space-8);
+  }
+
+  .forge-gym-pin {
+    display: grid;
+    place-items: center;
+  }
+
+  .forge-gym-pin::before {
+    width: var(--space-5);
+    height: var(--space-5);
+    grid-area: 1 / 1;
+    content: "";
+    background: var(--token-accent-fill);
+    border: 2px solid var(--token-accent-on-fill);
+    border-radius: var(--radius-full);
+  }
+
+  .forge-gym-pin span {
+    grid-area: 1 / 1;
+    z-index: 1;
+    color: var(--token-accent-on-fill);
+    font-weight: 600;
+  }
+
+  .forge-map-list a {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .forge-gym-pin:focus-visible {
+    outline: 2px solid var(--token-accent);
+    outline-offset: 2px;
+    border-radius: var(--radius-full);
+  }
+}
+
+@layer components {
+  .forge-map-surface .leaflet-popup-content-wrapper,
+  .forge-map-surface .leaflet-popup-tip {
+    background: var(--token-bg);
+    color: var(--token-text);
+  }
+
+  .forge-map-surface .forge-map-list a,
+  .forge-map-surface a.leaflet-popup-close-button {
+    color: var(--token-accent-text);
+  }
+}

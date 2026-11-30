@@ -250,6 +250,17 @@ test("human-first flows verify access, coaching, workout planning and gym visits
       data: { email: trainer.email, password, totpCode: adminTotp() }, headers: { origin: baseURL! },
     }));
     expect(adminLogin.ok()).toBeTruthy();
+    // A real submission reaches the MFA-verified admin queue only.
+    await athletePage.goto("/gyms/chennai/pink-sholinganallur");
+    await athletePage.getByRole("link", { name: "Claim this gym" }).click();
+    await athletePage.getByLabel("Business contact and role").fill("Business contact for the Pink Fitness branch.");
+    await athletePage.getByRole("button", { name: "Send request" }).click();
+    await expect(athletePage.getByRole("status")).toHaveText("Request pending review.");
+    expect((await client.request.get("/business/directory", { maxRedirects: 0 })).status()).toBe(307);
+    expect((await owner.request.get("/business/directory")).status()).toBe(404);
+    await trainerPage.goto("/business/directory");
+    await expect(trainerPage.getByText("Business contact for the Pink Fitness branch.")).toBeVisible();
+    await expect(trainerPage.getByText("Claim · Pending")).toBeVisible();
     await trainerPage.goto("/business/gym");
     await trainerPage.getByRole("button", { name: "Publish", exact: true }).click();
     await expect(trainerPage.getByText("Listing published.")).toBeVisible();
@@ -298,10 +309,11 @@ test("human-first flows verify access, coaching, workout planning and gym visits
     expect(await sponsored.first().innerText()).toContain("Browser Test Gym");
     expect(await sponsored.last().innerText()).toContain("Browser Second Gym");
     await sponsored.first().click();
-    await athletePage.route("https://www.openstreetmap.org/export/embed.html?**", (route) =>
-      route.fulfill({ status: 200, body: "Map service fixture" }));
+    await athletePage.route("https://tile.openstreetmap.org/**", (route) => route.abort("failed"));
     await athletePage.getByRole("button", { name: "Show map" }).click();
-    await expect(athletePage.locator('iframe[title="Gym location on OpenStreetMap"]')).toHaveAttribute("src", /marker=17\.4484%2C78\.3915/);
+    await expect(athletePage.getByRole("region", { name: "Map of gym locations" })).toBeVisible();
+    await expect(athletePage.getByRole("link", { name: /OpenStreetMap contributors/ })).toBeVisible();
+    await expect(athletePage.getByRole("link", { name: "Directions", exact: true })).toHaveAttribute("href", /destination=17\.4484%2C78\.3915/);
     await athletePage.getByRole("button", { name: "Hide map" }).click();
     const publishedTour = await client.request.get(`/api/gyms/${gymId}/tour`);
     expect(publishedTour.ok()).toBeTruthy();

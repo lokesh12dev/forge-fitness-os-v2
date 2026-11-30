@@ -1,0 +1,218 @@
+{
+  "10": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9858948,
+    "lng": 80.2644215,
+    "osmType": "node",
+    "osmId": 249497808
+  },
+  "11": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9858948,
+    "lng": 80.2644215,
+    "osmType": "node",
+    "osmId": 249497808
+  },
+  "13": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.95999,
+    "lng": 80.2560268,
+    "osmType": "node",
+    "osmId": 306113540
+  },
+  "14": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 13.00645,
+    "lng": 80.2577791,
+    "osmType": "relation",
+    "osmId": 7880736
+  },
+  "15": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 13.00645,
+    "lng": 80.2577791,
+    "osmType": "relation",
+    "osmId": 7880736
+  },
+  "16": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 13.00645,
+    "lng": 80.2577791,
+    "osmType": "relation",
+    "osmId": 7880736
+  },
+  "18": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9996907,
+    "lng": 80.2682259,
+    "osmType": "node",
+    "osmId": 249497705
+  },
+  "19": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 13.088249,
+    "lng": 80.2073398,
+    "osmType": "relation",
+    "osmId": 7887722
+  },
+  "20": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 13.088249,
+    "lng": 80.2073398,
+    "osmType": "relation",
+    "osmId": 7887722
+  },
+  "22": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 13.088249,
+    "lng": 80.2073398,
+    "osmType": "relation",
+    "osmId": 7887722
+  },
+  "24": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 13.0385946,
+    "lng": 80.2335793,
+    "osmType": "node",
+    "osmId": 12255801857
+  },
+  "25": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 13.0385946,
+    "lng": 80.2335793,
+    "osmType": "node",
+    "osmId": 12255801857
+  },
+  "26": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9772611,
+    "lng": 80.2209183,
+    "osmType": "node",
+    "osmId": 14306417136
+  },
+  "01": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9501929,
+    "lng": 80.2407096,
+    "osmType": "relation",
+    "osmId": 18689942
+  },
+  "02": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9179461,
+    "lng": 80.2268897,
+    "osmType": "relation",
+    "osmId": 10326119
+  },
+  "03": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9179461,
+    "lng": 80.2268897,
+    "osmType": "relation",
+    "osmId": 10326119
+  },
+  "04": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9179461,
+    "lng": 80.2268897,
+    "osmType": "relation",
+    "osmId": 10326119
+  },
+  "05": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9179461,
+    "lng": 80.2268897,
+    "osmType": "relation",
+    "osmId": 10326119
+  },
+  "06": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9179461,
+    "lng": 80.2268897,
+    "osmType": "relation",
+    "osmId": 10326119
+  },
+  "07": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9179461,
+    "lng": 80.2268897,
+    "osmType": "relation",
+    "osmId": 10326119
+  },
+  "08": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.95999,
+    "lng": 80.2560268,
+    "osmType": "node",
+    "osmId": 306113540
+  },
+  "09": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9705053,
+    "lng": 80.2615033,
+    "osmType": "node",
+    "osmId": 306113450
+  },
+  "18b": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 12.9501929,
+    "lng": 80.2407096,
+    "osmType": "relation",
+    "osmId": 18689942
+  },
+  "18c": {
+    "source": "nominatim",
+    "date": "2026-11-30",
+    "precision": "approximate",
+    "lat": 13.0620626,
+    "lng": 80.240487,
+    "osmType": "node",
+    "osmId": 247688962
+  }
+}

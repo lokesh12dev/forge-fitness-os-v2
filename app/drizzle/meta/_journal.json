@@ -43,6 +43,20 @@
       "when": 1796025846264,
       "tag": "0005_petite_skullbuster",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "6",
+      "when": 1796036890377,
+      "tag": "0006_magenta_bucky",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1796037532630,
+      "tag": "0007_woozy_veda",
+      "breakpoints": true
     }
   ]
 }

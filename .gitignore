@@ -10,3 +10,7 @@ test-results/
 .env
 .env.local
 !.env.example
+
+.forge-private/
+EVIDENCE/local-browser/
+EVIDENCE/deployed-browser/
