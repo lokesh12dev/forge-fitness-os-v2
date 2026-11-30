@@ -87,3 +87,24 @@
 | Unverified gym listings or fake reviews | High | Admin verification gate before `published=true`; reviews require verified `Booking`/`CheckIn`. |
 | Cross-user / cross-coach data leaks | Critical | Server-side RBAC + consent-scope checks on every query/mutation + automated authorization test suite. |
 | Chat message loss/reordering on flaky networks | High | Client-side outbox queue with idempotency keys, sequence numbers, and Playwright offline/throttle tests. |
+
+## Resume audit — 30 November 2026
+
+The attached briefs were identical. The final embedded human-first brief is
+the active specification. The sibling ApexForge prototype is a separate
+codebase. FORGE's integration branch ended at Phase 2 and the checked-out
+feature branch had no Phase 3 implementation.
+
+Phase 2's placeholder accepted a client-selected role and did not verify the
+password or authenticator code. The business portal decoded an unsigned
+payload as proof of privilege. Those paths were replaced with Better Auth
+and server-owned role checks. Further inspection found the athlete chat link
+had no route, form video submission reported success without uploading, the
+meal scanner simulated detection and the workout preview could differ from
+the routine it started. The current increment addresses those paths.
+
+The active athlete database remains SQLite/Turso and the CRM stays on Prisma.
+The PostgreSQL schema is a migration target. The old public Vercel login is
+separate from the local build. The linked Vercel project assigns the same Turso variables to Preview and
+Production. The feature preview uses deployment-scoped storage isolation
+and a separate auth secret.

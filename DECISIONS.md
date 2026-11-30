@@ -36,3 +36,42 @@
 - **Context:** Chat needs reliable delivery, receipts, typing indicators, and offline queue without vendor lock-in.
 - **Choice:** `ChatTransport` adapter supporting (a) Ably/Pusher in production, (b) SSE + Postgres/Redis pubsub for self-hosted/local dev, and (c) in-memory fake for tests. Client uses IndexedDB/localStorage outbox queue with idempotency keys and sequence ordering.
 - **Reason:** Works zero-config locally and in sandbox without external keys, and scales cleanly on Vercel serverless with Ably/Pusher.
+
+## ADR-008 — Verify business access with the live account store
+
+The Phase 2 placeholder accepted credentials without checking a password or
+authenticator and trusted the requested role. Replace it with Better Auth
+credential and TOTP endpoints, a separately provisioned business role, and a
+short-lived grant on the database session. The existing PostgreSQL schema is
+a target. New features use the active SQLite/Turso identity and data store
+until an authenticated cutover is implemented and rehearsed.
+
+## ADR-009 — Start with consented 1:1 coaching and pay-at-gym day passes
+
+Text, read receipts, polling and the local outbox cover the first coaching
+workflow without requiring a vendor. A catalog-backed meal estimate stores
+the portion and nutrients selected by the coach, and the client must confirm
+before logging. Marketplace owners create slots with a fixed price and
+capacity, with onsite payment. This avoids representing a booking as paid
+before a payments adapter and reconciliation are implemented. Razorpay's
+integration should verify the raw request body, deduplicate event IDs and
+handle out-of-order delivery. [Razorpay webhook documentation](https://razorpay.com/docs/webhooks/validate-test)
+
+## ADR-010 — Require explicit media provenance
+
+Remove the default GitHub Pages video feed because the media repository does
+not establish asset-level redistribution rights. Keep the library and anatomy
+view usable and show “Video soon” when there is no approved exercise media
+origin. The legacy OpenGym data and existing nutrition attribution still
+require release review.
+
+
+## ADR-011 — Isolate and pin the Vercel feature preview
+
+The existing Vercel project assigns the same Turso and Redis variables to
+Preview and Production. The feature preview uses a fresh deployment auth
+secret and an instance-local SQLite database. Live provider values are
+overridden at deployment scope. Hosted guest sessions did not survive
+routing with this storage. Durable preview storage must be provisioned
+separately. The app-specific Vercel config uses the committed npm lockfile
+because the inferred pnpm installer failed in the hosted build.

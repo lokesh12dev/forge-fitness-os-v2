@@ -1,29 +1,47 @@
-# Human Action Checklist (`HUMAN_TODO.md`)
+# Launch checklist
 
-Items below require human credentials, legal review, or licensed media assets. All features work locally/in preview behind sandbox/test adapters until these are supplied.
+## Account access and deployment
 
-## 1. Production Environment & Secrets
-- [ ] **PostgreSQL + PostGIS:** Provision Neon or Supabase Postgres with `postgis` extension enabled; set `DATABASE_URL` in Vercel.
-- [ ] **Auth Secret:** Generate a 32+ byte random secret (`openssl rand -hex 32`) and set `BETTER_AUTH_SECRET` in Vercel (required in production; fallback is blocked).
-- [ ] **App URLs:** Set `NEXT_PUBLIC_APP_URL` and `BETTER_AUTH_URL` to the production domain.
-- [ ] **Redis (Upstash):** Provision Upstash Redis for distributed rate limiting and queues; set `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN`.
+1. Configure distinct Vercel Preview and Production credentials. The existing
+   project assigns the same Turso variables to both environments. The feature
+   preview uses isolated temporary SQLite storage. For a durable integration
+   preview, provision staging storage separately from live member data.
+2. Provision isolated staging storage and production PostgreSQL with PostGIS.
+   The current slice runs on SQLite/Turso. A live authentication and data
+   cutover still needs implementation and rehearsal before production.
+3. Configure a 32+ character random `BETTER_AUTH_SECRET` and the HTTPS app
+   origin in `BETTER_AUTH_URL` and `NEXT_PUBLIC_APP_URL` per environment.
+   Keep the authenticator encryption secret stable across deployments.
+4. Verify the initial trainer, nutritionist, owner and admin accounts out of
+   band. Enroll authenticators on owner and admin accounts, then use the
+   provisioning commands in the runbook.
 
-## 2. External Service Credentials (Sandbox active when omitted)
-- [ ] **Payments (Razorpay / Stripe):** Add `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET` (and optional `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`).
-- [ ] **Storage / CDN (Cloudflare R2 or S3):** Set `S3_ENDPOINT`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` for signed-URL uploads (chat media, form clips, progress photos, 3D GLB assets).
-- [ ] **Video Transcoding (Mux or Cloudflare Stream):** Set `VIDEO_PROVIDER_KEY` / `VIDEO_PROVIDER_SECRET` for HLS transcoding of exercise demos and form clips.
-- [ ] **Realtime (Ably or Pusher):** Set `ABLY_API_KEY` (or Pusher keys) for production multi-instance realtime chat.
-- [ ] **Email / SMS / Push:** Set `RESEND_API_KEY` (email magic links & reminders), `NEXT_PUBLIC_VAPID_PUBLIC_KEY` & `VAPID_PRIVATE_KEY` (Web Push).
-- [ ] **OAuth (Google / Apple):** Set `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `APPLE_CLIENT_ID`, `APPLE_CLIENT_SECRET`.
-- [ ] **Maps Tiles (Optional):** Set `NEXT_PUBLIC_MAP_STYLE_URL` (e.g., MapTiler free/paid key) for production map tiles.
-- [ ] **Observability:** Set `SENTRY_DSN` and `NEXT_PUBLIC_POSTHOG_KEY`.
-- [ ] **WhatsApp Business Cloud API (Flag-gated, OFF by default):** Set `WHATSAPP_CLOUD_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, and submit Meta-approved utility templates before enabling `FEATURE_WHATSAPP_REMINDERS=true`.
+## Media, data, and legal approvals
 
-## 3. Content & Media Assets
-- [ ] **Licensed Exercise Demo Videos:** Upload owned/licensed exercise demo MP4/HLS videos via the Admin Video Pipeline (`/business/admin/exercises`). Exercises without licensed video currently display `"Video soon"`.
-- [ ] **Gym 3D Tours (`.glb` / 360° panoramas):** Gym owners upload their own GLB/360 assets via the Owner Portal. A dev-only procedural sample scene is shipped for testing.
+1. Provide proof of commercial redistribution rights and a content manifest
+   for each exercise clip, caption and image. Confirm the exercise catalog
+   and nutrition source licenses. The default exercise-video feed is disabled
+   until an approved origin can be configured.
+2. Supply private storage and a video provider for meal photos and form
+   clips, with retention policies and a scanning service. The shared video
+   review, owner media upload, 360 tours and approved clip pipeline still
+   require implementation. Owners must provide the rights-cleared tours.
+3. Obtain legal review for DPDP, minors, grievance handling, terms, refunds,
+   staff information, and advertising disclosure. Publish the approved
+   policies and grievance contact before admitting real members.
 
-## 4. Legal & Compliance Review
-- [ ] **Privacy Policy, Terms, Refund Policy, Ad-Disclosure, Coach Code of Conduct:** Drafts in `apps/web` / `/legal/*` are marked `"DRAFT — requires legal review"`. Have counsel review before launch.
-- [ ] **India DPDP Act 2023 & DPDP Rules 2025:** Verify compliance dates (consent manager Nov 2026, full rules May 2027), Grievance Officer details, and minor/parental-consent policy with legal counsel (`docs/compliance/dpdp.md`).
-- [ ] **AGPL-3.0 Data Audit:** Confirm removal/non-use of `opengym-full-catalog.json` (AGPL-3.0) in commercial builds; MIT `exercisedb-catalog.json` is used instead.
+## Integrations and release checks
+
+1. Supply Razorpay test credentials and webhook secret before integrating
+   subscriptions and payments. Confirm INR pricing, GST invoicing, refund
+   policies and campaign approval roles with the business. Day passes in the
+   current slice are reserved online and paid onsite.
+2. Provision approved map data and tile credentials for embedded discovery.
+   Select providers for realtime chat, email, web push, queue processing,
+   storage and operational telemetry. Keep service credentials scoped to each
+   environment.
+3. Approve WhatsApp utility templates and opt-in language before developing
+   automated reminders. Assign the messaging number and credentials to the
+   isolated environment first. The current slice provides click-to-chat only.
+4. Complete the remaining implementation and exercise the full acceptance
+   suite on the staging environment before using the production domain.

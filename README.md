@@ -1,5 +1,7 @@
 # FORGE — The Adaptive Training OS
 
+For the current human-first build, use the [local runbook](docs/human-first-runbook.md), [verification log](PROGRESS.md), and [release status](FINAL_REPORT.md). Historical feature descriptions below predate this increment.
+
 > A tracker records what happened. **Forge decides what should happen next.**
 
 Forge is a full-stack, local-first gym super-app: adaptive programming, frictionless set logging, on-device form analysis, photo-to-macro nutrition, a per-muscle recovery model, and a social layer that rewards consistency rather than noise.

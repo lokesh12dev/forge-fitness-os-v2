@@ -13,3 +13,17 @@
 - Updated `app/src/styles/tokens.css` to Part D8 palette and verified 104/104 WCAG 2.2 AA contrast pairs.
 - Added persistent top-right Chat inbox icon with unread badge in `AppShell` (`app/src/components/app-shell.tsx`).
 - Restyled `Today` (`app/src/components/home-client.tsx`) to Part D10 minimal spec.
+
+## 2026-11-30 — Human-first workspace increment
+
+- Replaced the provisional business sign-in with Better Auth credential
+  checks, database role assignments, and required authenticator verification
+  for owners and admins.
+- Added shared private coaching conversations, unread counts, read receipts,
+  offline text retries and coach-created meal estimates with client confirmation.
+- Added per-date workout overrides and made Today and Train start the
+  scheduled routine they display.
+- Added verified gym listings, pay-at-gym day passes, calendar export, owner
+  check-in and reviews from checked-in visitors.
+- Removed the simulated meal scanner, misleading clip submission and default
+  exercise-media feed pending licensed content.
