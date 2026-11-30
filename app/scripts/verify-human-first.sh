@@ -1,0 +1,25 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+test_dir=$(mktemp -d /tmp/forge-human-first.XXXXXX)
+trap 'rm -f "$test_dir/verify.db" "$test_dir/verify.db-shm" "$test_dir/verify.db-wal"; rmdir "$test_dir"' EXIT
+# The Playwright test provisions roles in this disposable local database.
+unset TURSO_DATABASE_URL TURSO_AUTH_TOKEN DATABASE_URL
+export FORGE_DATABASE_URL="file://$test_dir/verify.db"
+export BETTER_AUTH_SECRET
+BETTER_AUTH_SECRET=$(openssl rand -hex 32)
+export BETTER_AUTH_URL=http://127.0.0.1:3100
+export NEXT_PUBLIC_APP_URL=http://127.0.0.1:3100
+export FORGE_E2E_ISOLATED=1
+
+npm run db:migrate
+if [[ "${1:-}" == "--all" ]]; then
+  npm run db:seed
+  npm run lint
+  npm run test:contrast
+  npm test
+  npm run build
+  npm run test:e2e -- --workers=1
+else
+  npm run test:e2e -- tests/human-coaching.spec.ts
+fi

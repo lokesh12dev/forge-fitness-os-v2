@@ -4,20 +4,16 @@ import { useState, useTransition } from "react";
 import type { FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight } from "lucide-react";
-import { Button, Input, SegmentedControl } from "@/components/ui";
-
-type PortalRole = "TRAINER" | "NUTRITIONIST" | "STAFF" | "OWNER" | "ADMIN";
+import { Button, Input } from "@/components/ui";
 
 export function BusinessLoginForm() {
   const router = useRouter();
-  const [role, setRole] = useState<PortalRole>("TRAINER");
+  const [mfaRequired, setMfaRequired] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [totpCode, setTotpCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-
-  const mfaRequired = role === "OWNER" || role === "ADMIN";
 
   function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -39,9 +35,13 @@ export function BusinessLoginForm() {
         const res = await fetch("/api/business/auth/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, password, role, totpCode: totpCode.trim() }),
+          body: JSON.stringify({ email: email.trim(), password, totpCode: totpCode.trim() }),
         });
-        const data = (await res.json()) as { ok?: boolean; error?: string };
+        const data = (await res.json()) as { ok?: boolean; error?: string; code?: string };
+        if (data.code === "MFA_REQUIRED") {
+          setMfaRequired(true);
+          return;
+        }
         if (!res.ok || !data.ok) {
           setError(data.error ?? "Sign in failed.");
           return;
@@ -56,20 +56,6 @@ export function BusinessLoginForm() {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <SegmentedControl
-        label="Portal role"
-        value={role}
-        onChange={(v) => {
-          setRole(v as PortalRole);
-          setError(null);
-        }}
-        options={[
-          { value: "TRAINER", label: "Trainer" },
-          { value: "OWNER", label: "Owner" },
-          { value: "STAFF", label: "Staff" },
-        ]}
-      />
-
       <Input
         label="Email"
         type="email"
@@ -99,7 +85,7 @@ export function BusinessLoginForm() {
           name="totpCode"
           value={totpCode}
           onChange={(e) => setTotpCode(e.target.value)}
-          placeholder="6-digit TOTP"
+          autoFocus
           autoComplete="one-time-code"
         />
       )}

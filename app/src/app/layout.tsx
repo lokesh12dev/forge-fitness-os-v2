@@ -59,7 +59,7 @@ export const metadata: Metadata = {
   metadataBase: resolveMetadataBase(),
   title: "FORGE — Train, Check Form, Fuel Right",
   description:
-    "Fast one-thumb workout logging, private on-device camera form analysis, and IFCT Indian nutrition tracking.",
+    "Track workouts and nutrition, connect with a coach and book gym visits.",
   applicationName: "FORGE",
   keywords: [
     "workout tracker",

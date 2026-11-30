@@ -1,6 +1,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { twoFactor } from "better-auth/plugins";
 import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
 import { authSchema, db, schema } from "@/db";
@@ -9,13 +10,12 @@ import { DEFAULT_PLAN_STATE } from "@/lib/plan-store";
 
 function resolveAuthSecret(): string {
   const secret = process.env.BETTER_AUTH_SECRET?.trim() || process.env.AUTH_SECRET?.trim();
-  if (secret && secret.length >= 16) return secret;
+  if (secret && secret.length >= 32) return secret;
   if (
     process.env.NODE_ENV === "production" &&
-    process.env.NEXT_PHASE !== "phase-production-build" &&
-    process.env.ALLOW_SANDBOX_IN_PROD !== "true"
+    process.env.NEXT_PHASE !== "phase-production-build"
   ) {
-    throw new Error("FATAL: BETTER_AUTH_SECRET (>=16 chars) must be set in production.");
+    throw new Error("FATAL: BETTER_AUTH_SECRET (>=32 chars) must be set in production.");
   }
   const stable =
     process.env.VERCEL_PROJECT_PRODUCTION_URL ||
@@ -82,8 +82,8 @@ export const auth = betterAuth({
       handle: { type: "string", required: false },
       initials: { type: "string", required: false },
       goal: { type: "string", required: false },
-      isDemo: { type: "boolean", required: false },
-      demoExpiresAt: { type: "date", required: false },
+      isDemo: { type: "boolean", required: false, input: false },
+      demoExpiresAt: { type: "date", required: false, input: false },
     },
   },
   databaseHooks: {
@@ -146,5 +146,5 @@ export const auth = betterAuth({
       },
     },
   },
-  plugins: [nextCookies()],
+  plugins: [twoFactor({ issuer: "FORGE" }), nextCookies()],
 });

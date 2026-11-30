@@ -11,13 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 10
       - uses: actions/setup-node@v4
         with:
           node-version: 24
-          cache: pnpm
       - name: Check No-AI Rule
         run: node scripts/check-no-ai.mjs
       - name: Check Secret Scan
@@ -30,10 +26,19 @@ jobs:
       - name: App typecheck, lint, test, build
         working-directory: app
         run: |
+          npm run db:migrate
+          npm run db:seed
+          npx next typegen
           npm run typecheck
           npm run lint
+          npm run test:contrast
           npm test
           npm run build
+      - name: Verify isolated human-first browser flows
+        working-directory: app
+        run: |
+          npx playwright install --with-deps chromium
+          bash scripts/verify-human-first.sh
       - name: Install crm dependencies
         working-directory: crm
         run: npm ci
@@ -41,6 +46,7 @@ jobs:
         working-directory: crm
         run: |
           npx prisma generate
+          npx next typegen
           npm run typecheck
           npm run lint
           npm test

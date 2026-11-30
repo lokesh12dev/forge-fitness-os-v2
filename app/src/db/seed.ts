@@ -508,22 +508,6 @@ async function seedSocial() {
     updatedAt: now,
   });
 
-  await db.insert(schema.coachMessages).values([
-    {
-      id: "cm-1", userId: "u-alex", role: "coach",
-      content: "Morning, Alex. Readiness is 82 — sleep was 7.4h and HRV is trending up. Today is Push A. Your bench top set is 92.5 kg for 6 at RPE 8.",
-      createdAt: at(0, 7, 10),
-    },
-    {
-      id: "cm-2", userId: "u-alex", role: "user", content: "Bench felt heavy on Monday. Should I drop the weight?",
-      createdAt: at(0, 7, 14),
-    },
-    {
-      id: "cm-3", userId: "u-alex", role: "coach",
-      content: "Yes — drop 5%. Hit 87.5 kg × 6 @ RPE 8 and add one back-off set at 80 kg.",
-      createdAt: at(0, 7, 15),
-    },
-  ]);
 }
 
 /**
@@ -582,13 +566,6 @@ export async function seedIsolatedDemoUser(params: {
     stateJson: JSON.stringify(DEFAULT_PLAN_STATE),
     updatedAt: new Date(),
   });
-  await db.insert(schema.coachMessages).values({
-    id: `${prefix}-cm-1`,
-    userId: params.userId,
-    role: "coach",
-    content: "Welcome to your 24-hour isolated demo workspace. Nothing you log here is shared with other accounts.",
-    createdAt: new Date(),
-  });
   // Ensure guest does not inherit Alex's follows
   await db.delete(schema.follows).where(eq(schema.follows.followerId, params.userId));
 }
@@ -628,7 +605,7 @@ async function main() {
   await seedMetricsFor("u-alex", "metric-alex", 84);
   console.log("  ✓ recovery metrics");
   await seedSocial();
-  console.log("  ✓ social, per-user challenges, schedule & coach");
+  console.log("  ✓ social, per-user challenges & schedule");
   console.log("FORGE seed complete.");
 }
 

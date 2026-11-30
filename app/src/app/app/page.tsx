@@ -2,7 +2,7 @@ import { requireUser } from "@/lib/auth";
 import { getWorkspace, nutritionTotals, recentPRs, todayPlan } from "@/lib/queries";
 import { estimateSessionMinutes } from "@/lib/engine";
 import { CATALOG_BY_ID, resolveCatalogId } from "@/lib/opengym-catalog";
-import { addDays, dateKey, dateKeyInTimeZone, startOfWeek } from "@/lib/date";
+import { addDays, calendarDay, dateKeyInTimeZone } from "@/lib/date";
 import { getScheduledRoutinesForDate } from "@/lib/plan-store";
 import { HomeClient, type HomeWorkoutPreviewItem } from "@/components/home-client";
 
@@ -24,14 +24,15 @@ export default async function DashboardPage() {
   const todayKey = ws.today || dateKeyInTimeZone(new Date(), tz);
 
   // Build 7-day Mon-Sun strip using real completed workouts
-  const weekStart = startOfWeek();
+  const localDay = calendarDay(todayKey);
+  const weekStart = addDays(localDay, -((localDay.getUTCDay() + 6) % 7));
   const trainedDateSet = new Set(
     ws.completedWorkouts.map((w) => dateKeyInTimeZone(new Date(w.startedAt), tz)),
   );
   const dayLetters = ["M", "T", "W", "T", "F", "S", "S"] as const;
   const weekDays = Array.from({ length: 7 }, (_, i) => {
     const d = addDays(weekStart, i);
-    const key = dateKey(d);
+    const key = d.toISOString().slice(0, 10);
     return {
       key,
       label: dayLetters[i],
@@ -41,9 +42,8 @@ export default async function DashboardPage() {
   });
 
   // Resolve exact workout & exercise preview for active, scheduled, or enrolled plan
-  const now = new Date();
-  const scheduledToday = getScheduledRoutinesForDate(ws.scheduleState, todayKey, now.getDay());
-  const scheduledRoutine = scheduledToday[0] ?? ws.scheduleState.routines[0] ?? null;
+  const [scheduledRoutine] = getScheduledRoutinesForDate(ws.scheduleState, todayKey, localDay.getUTCDay());
+  const restDay = ws.scheduleState.dayOverrides[todayKey] === "rest";
 
   let nextExercises: HomeWorkoutPreviewItem[] = [];
   let nextDurationMin = 45;
@@ -84,7 +84,7 @@ export default async function DashboardPage() {
         detail: `${slot.sets} × ${slot.repsMin === slot.repsMax ? slot.repsMin : `${slot.repsMin}–${slot.repsMax}`}`,
       };
     });
-  } else if (plan) {
+  } else if (plan && !restDay) {
     nextName = plan.day.name;
     nextDurationMin = estimateSessionMinutes(
       plan.day.exercises.map((e) => ({
@@ -119,7 +119,8 @@ export default async function DashboardPage() {
   const latestPRRow = recentPRs(ws, 1)[0] ?? null;
   const lastCompleted = ws.completedWorkouts[0] ?? null;
 
-  const todayDateLabel = now.toLocaleDateString("en-US", {
+  const todayDateLabel = localDay.toLocaleDateString("en-US", {
+    timeZone: "UTC",
     weekday: "long",
     month: "short",
     day: "numeric",
@@ -148,6 +149,8 @@ export default async function DashboardPage() {
         durationMin: nextDurationMin,
         exerciseCount: nextExercises.length || plan?.day.exercises.length || 5,
         dayId: plan?.day.id ?? "",
+        scheduledId: scheduledRoutine?.slots.length ? scheduledRoutine.id : undefined,
+        restDay,
       }}
       workoutExercises={nextExercises}
       caloriesConsumed={totals.calories}

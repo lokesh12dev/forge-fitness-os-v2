@@ -8,6 +8,9 @@ import {
   index,
 } from "drizzle-orm/sqlite-core";
 
+export * from "./human-schema";
+export * from "./marketplace-schema";
+
 /* ─────────────────────────── USERS ─────────────────────────── */
 
 export const users = sqliteTable(
@@ -15,6 +18,7 @@ export const users = sqliteTable(
   {
     id: text("id").primaryKey(),
     email: text("email").notNull(),
+    twoFactorEnabled: integer("two_factor_enabled", { mode: "boolean" }).notNull().default(false),
     emailVerified: integer("email_verified", { mode: "boolean" }).notNull().default(false),
     name: text("name").notNull(),
     image: text("image"),

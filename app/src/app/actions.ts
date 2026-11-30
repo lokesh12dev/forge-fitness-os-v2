@@ -1,22 +1,23 @@
 "use server";
 
 import { randomUUID } from "crypto";
-import { and, desc, eq, gte, sql } from "drizzle-orm";
+import { and, desc, eq, or, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { db, schema } from "@/db";
 import { getCurrentUser, requireUser } from "@/lib/auth";
 import { auth } from "@/lib/auth-server";
-import { dateKey, dateKeyInTimeZone } from "@/lib/date";
-import { compressSession, computeLevelProgress, e1rm, proteinPlan, readinessScore, recoveryMap } from "@/lib/engine";
+import { calendarDay, dateKey, dateKeyInTimeZone } from "@/lib/date";
+import { compressSession, computeLevelProgress, e1rm, readinessScore } from "@/lib/engine";
 import {
   enrollUserInRoutine,
   hasCompletedWorkoutSameDay,
   recomputePersonalRecordForExercise,
   toggleUserChallengeMembership,
 } from "@/lib/integrity";
-import { coachReply } from "@/lib/coach";
+import { getScheduledRoutinesForDate } from "@/lib/plan-store";
+import { readUserSchedule } from "@/lib/user-schedule";
 import { CATALOG_BY_ID, resolveCatalogId } from "@/lib/opengym-catalog";
 
 async function ensureCatalogExerciseInDb(exerciseId: string, customPayload?: {
@@ -87,11 +88,14 @@ export async function signInWithPasswordAction(input: { email: string; password:
   }
 
   try {
-    await auth.api.signInEmail({
+    const response = await auth.api.signInEmail({
       body: { email, password },
       headers: await headers(),
+      asResponse: true,
     });
-    return { ok: true as const };
+    if (!response.ok) return { ok: false as const, error: "Invalid email or password." };
+    const data = await response.json();
+    return { ok: true as const, mfaRequired: data.twoFactorRedirect === true };
   } catch {
     return { ok: false as const, error: "Invalid email or password." };
   }
@@ -149,6 +153,18 @@ export async function signOut() {
 export async function startWorkout(formData: FormData) {
   const user = await requireUser();
   const dayId = String(formData.get("dayId") ?? "");
+  const scheduledId = String(formData.get("scheduledId") ?? "");
+  if (scheduledId) {
+    const { state } = await readUserSchedule(user.id);
+    const today = dateKeyInTimeZone(new Date(), user.timezone);
+    const routine = getScheduledRoutinesForDate(state, today, calendarDay(today).getUTCDay())
+      .find(({ id }) => id === scheduledId);
+    if (!routine?.slots.length) redirect("/app/train");
+    const session = await startRoutineWorkout({
+      name: routine.name, focus: routine.folder, routineId: routine.id, slots: routine.slots,
+    });
+    redirect(`/app/train/${session.workoutId}`);
+  }
   const [existing] = await db
     .select()
     .from(schema.workouts)
@@ -159,12 +175,14 @@ export async function startWorkout(formData: FormData) {
   let day = null as typeof schema.routineDays.$inferSelect | null;
   let routine = null as typeof schema.routines.$inferSelect | null;
   if (dayId) {
-    const [d] = await db.select().from(schema.routineDays).where(eq(schema.routineDays.id, dayId)).limit(1);
-    day = d ?? null;
-    if (d) {
-      const [r] = await db.select().from(schema.routines).where(eq(schema.routines.id, d.routineId)).limit(1);
-      routine = r ?? null;
-    }
+    const [selection] = await db.select({ day: schema.routineDays, routine: schema.routines })
+      .from(schema.routineDays)
+      .innerJoin(schema.routines, eq(schema.routineDays.routineId, schema.routines.id))
+      .where(and(eq(schema.routineDays.id, dayId),
+        or(eq(schema.routines.ownerId, user.id), eq(schema.routines.isPublic, true))))
+      .limit(1);
+    if (!selection) redirect("/app/train");
+    ({ day, routine } = selection);
   }
   if (!day) {
     const [d] = await db.select().from(schema.routineDays).where(eq(schema.routineDays.id, "rd-hypertrophy-forge-0")).limit(1);
@@ -187,19 +205,20 @@ export async function startWorkout(formData: FormData) {
 
   const [metric] = await db.select().from(schema.bodyMetrics).where(eq(schema.bodyMetrics.userId, user.id)).orderBy(desc(schema.bodyMetrics.date)).limit(1);
   const workoutId = rid("wk");
-  await db.insert(schema.workouts).values({
+  const workout = db.insert(schema.workouts).values({
     id: workoutId, userId: user.id, routineId: routine?.id ?? "rt-hypertrophy-forge",
     name: day.name, focus: day.focus, status: "active",
     readiness: readinessScore(metric ?? {}), startedAt: new Date(),
     totalVolume: 0, totalSets: 0, notes: null, compressed: false,
   });
-  await db.insert(schema.workoutExercises).values(
+  const exercises = db.insert(schema.workoutExercises).values(
     scaffold.map((s, i) => ({
       id: rid("we"), workoutId, exerciseId: s.exerciseId, position: i,
       targetSets: s.targetSets, repsMin: s.repsMin, repsMax: s.repsMax,
       restSec: s.restSec, rpeTarget: s.rpeTarget, supersetGroup: s.supersetGroup,
     })),
   );
+  await db.batch([workout, exercises]);
   redirect(`/app/train/${workoutId}`);
 }
 
@@ -398,7 +417,7 @@ export async function startRoutineWorkout(input: {
 
   const [metric] = await db.select().from(schema.bodyMetrics).where(eq(schema.bodyMetrics.userId, user.id)).orderBy(desc(schema.bodyMetrics.date)).limit(1);
   const workoutId = rid("wk");
-  await db.insert(schema.workouts).values({
+  const workout = db.insert(schema.workouts).values({
     id: workoutId,
     userId: user.id,
     routineId: input.routineId ?? "rt-custom",
@@ -413,7 +432,7 @@ export async function startRoutineWorkout(input: {
     compressed: false,
   });
 
-  await db.insert(schema.workoutExercises).values(
+  const exercises = db.insert(schema.workoutExercises).values(
     safeSlots.map((s, i) => ({
       id: rid("we"),
       workoutId,
@@ -427,6 +446,7 @@ export async function startRoutineWorkout(input: {
       supersetGroup: s.supersetGroup ?? null,
     })),
   );
+  await db.batch([workout, exercises]);
 
   revalidatePath("/app");
   revalidatePath("/app/train");
@@ -717,91 +737,6 @@ export async function addComment(formData: FormData) {
   });
   await db.update(schema.posts).set({ comments: sql`${schema.posts.comments} + 1` }).where(eq(schema.posts.id, postId));
   revalidatePath("/app/social");
-}
-
-/* ─────────────────────────── COACH ─────────────────────────── */
-
-export async function sendCoachMessage(formData: FormData) {
-  const user = await requireUser();
-  const content = String(formData.get("content") ?? "").trim();
-  if (!content) return;
-  await db.insert(schema.coachMessages).values({
-    id: rid("cm"), userId: user.id, role: "user", content, createdAt: new Date(),
-  });
-
-  const [metric] = await db.select().from(schema.bodyMetrics).where(eq(schema.bodyMetrics.userId, user.id)).orderBy(desc(schema.bodyMetrics.date)).limit(1);
-  const [targets] = await db.select().from(schema.macroTargets).where(eq(schema.macroTargets.userId, user.id)).limit(1);
-  const todayLogs = await db.select().from(schema.nutritionLogs).where(and(eq(schema.nutritionLogs.userId, user.id), eq(schema.nutritionLogs.date, dateKey())));
-  const meals = todayLogs.filter((l) => l.meal !== "day");
-  const consumed = meals.reduce((a, n) => ({ calories: a.calories + n.calories, protein: a.protein + n.protein }), { calories: 0, protein: 0 });
-  const allSets = await db
-    .select({ set: schema.workoutSets, workout: schema.workouts })
-    .from(schema.workoutSets)
-    .innerJoin(schema.workouts, eq(schema.workoutSets.workoutId, schema.workouts.id))
-    .where(eq(schema.workouts.userId, user.id));
-  const last7 = allSets
-    .filter((r) => new Date(r.set.completedAt).getTime() > Date.now() - 7 * 86_400_000)
-    .map((r) => ({ ...r.set, primaryMuscle: "" }));
-  const exRows = await db.select().from(schema.exercises);
-  const exMap = new Map(exRows.map((e) => [e.id, e]));
-  const recoveryRows = allSets.map((r) => ({
-    primaryMuscle: exMap.get(r.set.exerciseId)?.primaryMuscle ?? "core",
-    completedAt: r.set.completedAt, weightKg: r.set.weightKg, reps: r.set.reps,
-  }));
-  const rec = recoveryMap(recoveryRows);
-  const labels: Record<string, string> = { chest: "Chest", back: "Back", lats: "Lats", shoulders: "Shoulders", biceps: "Biceps", triceps: "Triceps", quads: "Quads", hamstrings: "Hamstrings", glutes: "Glutes", calves: "Calves", core: "Core", forearms: "Forearms" };
-  const prRows = await db.select().from(schema.personalRecords).where(eq(schema.personalRecords.userId, user.id));
-  const prs = prRows.map((p) => ({ exercise: exMap.get(p.exerciseId)?.name ?? "Lift", value: p.value }));
-  const [routine] = await db.select().from(schema.routines).where(and(eq(schema.routines.ownerId, user.id), eq(schema.routines.enrolled, true))).limit(1);
-  const [last] = await db.select().from(schema.workouts).where(and(eq(schema.workouts.userId, user.id), eq(schema.workouts.status, "completed"))).orderBy(desc(schema.workouts.completedAt)).limit(1);
-
-  // Resolve the actual next program day and its exercises instead of a canned plan.
-  const weekStart = new Date();
-  weekStart.setHours(0, 0, 0, 0);
-  weekStart.setDate(weekStart.getDate() - (weekStart.getDay() === 0 ? 6 : weekStart.getDay() - 1));
-  const weekRows = await db
-    .select({ n: sql<number>`count(*)` })
-    .from(schema.workouts)
-    .where(and(eq(schema.workouts.userId, user.id), eq(schema.workouts.status, "completed"), gte(schema.workouts.startedAt, weekStart)));
-  const weekCount = Number(weekRows[0]?.n ?? 0);
-  const planDays = routine
-    ? await db.select().from(schema.routineDays).where(eq(schema.routineDays.routineId, routine.id)).orderBy(schema.routineDays.dayIndex)
-    : [];
-  const planDay = planDays.length ? planDays[weekCount % planDays.length] : null;
-  const planExerciseRows = planDay
-    ? await db
-        .select({ name: schema.exercises.name })
-        .from(schema.routineExercises)
-        .innerJoin(schema.exercises, eq(schema.routineExercises.exerciseId, schema.exercises.id))
-        .where(eq(schema.routineExercises.routineDayId, planDay.id))
-        .orderBy(schema.routineExercises.position)
-    : [];
-  const readiness = readinessScore(metric ?? {});
-  const reply = coachReply(content, {
-    name: user.name.split(" ")[0], readiness,
-    sleep: metric?.sleepHours ?? 7, hrv: metric?.hrv ?? 60,
-    proteinTarget: targets?.protein ?? 180, proteinConsumed: consumed.protein,
-    caloriesTarget: targets?.calories ?? 2800, caloriesConsumed: consumed.calories,
-    planName: planDay?.name ?? "today's session",
-    planFocus: planDay?.focus ?? "Full body",
-    planExercises: planExerciseRows.map((r) => r.name),
-    programName: routine?.name ?? "Hypertrophy Forge",
-    lastWorkout: last ? { name: last.name, daysAgo: Math.floor((Date.now() - new Date(last.completedAt!).getTime()) / 86_400_000), volume: last.totalVolume } : null,
-    prs,
-    recovery: Object.entries(rec).map(([k, v]) => ({ label: labels[k] ?? k, recovery: v.recovery })).sort((a, b) => a.recovery - b.recovery),
-    streak: user.streak,
-  });
-  await db.insert(schema.coachMessages).values({
-    id: rid("cm"), userId: user.id, role: "coach", content: reply, createdAt: new Date(),
-  });
-  revalidatePath("/app/coach");
-}
-
-export async function clearCoachMessages() {
-  const user = await requireUser();
-  await db.delete(schema.coachMessages).where(eq(schema.coachMessages.userId, user.id));
-  revalidatePath("/app/coach");
-  return { ok: true as const };
 }
 
 /* ─────────────────────────── PROFILE ─────────────────────────── */

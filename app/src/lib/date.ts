@@ -61,3 +61,10 @@ export function weekdayName(d: Date) {
 export function addDays(d: Date, n: number) {
   return new Date(d.getTime() + n * DAY);
 }
+
+
+// Calendar keys represent local calendar days. UTC is used here only for
+// weekday arithmetic so the server's timezone cannot shift the selection.
+export function calendarDay(key: string): Date {
+  return new Date(key + "T12:00:00Z");
+}

@@ -10,9 +10,10 @@ export const metadata = {
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<{ error?: string; next?: string }>;
 }) {
-  const { error } = await searchParams;
+  const { error, next } = await searchParams;
+  const destination = next && /^(?:\/app(?:\/[a-z0-9-]+)*|\/gyms\/[a-z0-9-]+\/[a-z0-9-]+)$/.test(next) ? next : "/app";
 
   return (
     <div className="flex min-h-screen flex-col bg-canvas text-fg px-5 py-8">
@@ -23,6 +24,9 @@ export default async function LoginPage({
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           FORGE
+        </Link>
+        <Link href="/business/login" className="inline-flex min-h-11 items-center text-accent-text">
+          Business sign in
         </Link>
       </header>
 
@@ -42,7 +46,7 @@ export default async function LoginPage({
             </div>
           </div>
 
-          <LoginForm initialError={error} />
+          <LoginForm initialError={error} destination={destination} />
         </div>
       </main>
     </div>

@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "FORGE — Adaptive Training OS",
     short_name: "FORGE",
     description:
-      "Fast workout logging, private on-device camera form checks, and IFCT Indian nutrition tracking.",
+      "Track workouts and nutrition and message your coach.",
     start_url: "/app",
     scope: "/",
     display: "standalone",

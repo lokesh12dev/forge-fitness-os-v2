@@ -1,10 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
-import { MapPin, MessageCircle, Play } from "lucide-react";
-import { Button, ListGroup, ListRow, Toast } from "@/components/ui";
+import { MapPin, MessageCircle } from "lucide-react";
+import { Button, ButtonLink, ListGroup, ListRow } from "@/components/ui";
 import { startWorkout } from "@/app/actions";
 import type { PlanScheduleState } from "@/lib/plan-store";
 
@@ -41,6 +39,8 @@ export type HomeClientProps = {
     durationMin: number;
     exerciseCount: number;
     dayId: string;
+    scheduledId?: string;
+    restDay: boolean;
   };
   workoutExercises: HomeWorkoutPreviewItem[];
   caloriesConsumed: number;
@@ -60,32 +60,10 @@ export type HomeClientProps = {
 };
 
 export function HomeClient(props: HomeClientProps) {
-  const router = useRouter();
-  const [pending, startTransition] = useTransition();
-  const [toast, setToast] = useState<string | null>(null);
-
-  const heroName = props.activeWorkout ? props.activeWorkout.name : props.nextWorkout.name;
+  const heroName = props.activeWorkout?.name ?? (props.nextWorkout.restDay ? "Rest day" : props.nextWorkout.name);
   const heroMeta = props.activeWorkout
     ? `${props.activeWorkout.totalSets} sets logged`
     : `${props.nextWorkout.durationMin} min · ${props.nextWorkout.exerciseCount} exercises`;
-
-  function handleStart() {
-    if (props.activeWorkout) {
-      router.push(`/app/train/${props.activeWorkout.id}`);
-      return;
-    }
-    startTransition(async () => {
-      try {
-        const fd = new FormData();
-        if (props.nextWorkout.dayId) {
-          fd.set("dayId", props.nextWorkout.dayId);
-        }
-        await startWorkout(fd);
-      } catch {
-        setToast("Could not start workout");
-      }
-    });
-  }
 
   return (
     <div className="mx-auto max-w-[680px] space-y-8 py-4">
@@ -97,17 +75,21 @@ export function HomeClient(props: HomeClientProps) {
       <section className="rounded-2xl bg-surface p-6 space-y-4">
         <div className="space-y-1">
           <h2 className="text-[24px] leading-[30px] font-semibold text-fg">{heroName}</h2>
-          <p className="text-[15px] leading-[20px] text-fg-secondary tabular-nums">{heroMeta}</p>
+          {(props.activeWorkout || !props.nextWorkout.restDay) && (
+            <p className="text-[length:var(--font-caption-size)] text-fg-secondary tabular-nums">{heroMeta}</p>
+          )}
         </div>
-        <Button
-          variant="primary"
-          className="w-full"
-          disabled={pending}
-          onClick={handleStart}
-        >
-          <Play className="size-4 fill-current" aria-hidden="true" />
-          <span>{props.activeWorkout ? "Resume" : "Start"}</span>
-        </Button>
+        {props.activeWorkout ? (
+          <ButtonLink href={`/app/train/${props.activeWorkout.id}`} fullWidth>Resume</ButtonLink>
+        ) : props.nextWorkout.restDay ? (
+          <ButtonLink href="/app/train/plan" variant="secondary">Edit plan</ButtonLink>
+        ) : (
+          <form action={startWorkout}>
+            <input type="hidden" name="dayId" value={props.nextWorkout.dayId} />
+            <input type="hidden" name="scheduledId" value={props.nextWorkout.scheduledId ?? ""} />
+            <Button type="submit" fullWidth>Start</Button>
+          </form>
+        )}
       </section>
 
       <section className="grid grid-cols-2 gap-4">
@@ -154,7 +136,6 @@ export function HomeClient(props: HomeClientProps) {
         />
       </ListGroup>
 
-      {toast && <Toast message={toast} onDismiss={() => setToast(null)} />}
     </div>
   );
 }

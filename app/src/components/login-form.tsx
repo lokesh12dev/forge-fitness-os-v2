@@ -7,9 +7,11 @@ import { ArrowRight, Sparkles } from "lucide-react";
 import { signInWithPasswordAction, signUpWithPasswordAction } from "@/app/actions";
 import { Button, Input, SegmentedControl } from "@/components/ui";
 
-export function LoginForm({ initialError }: { initialError?: string }) {
+export function LoginForm({ initialError, destination }: { initialError?: string; destination: string }) {
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [mfa, setMfa] = useState(false);
+  const [code, setCode] = useState("");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -26,6 +28,27 @@ export function LoginForm({ initialError }: { initialError?: string }) {
 
   function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
+    if (mfa) {
+      setError(null);
+      start(async () => {
+        try {
+          const response = await fetch("/api/auth/two-factor/verify-totp", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ code }),
+          });
+          if (!response.ok) {
+            setError("Check your authenticator code.");
+            return;
+          }
+          router.replace(destination);
+          router.refresh();
+        } catch {
+          setError("Connection interrupted. Try again.");
+        }
+      });
+      return;
+    }
     if (mode === "signup" && name.trim().length < 2) {
       setError("Enter your name (at least 2 characters).");
       return;
@@ -48,10 +71,23 @@ export function LoginForm({ initialError }: { initialError?: string }) {
         setError(res.error ?? "Authentication failed.");
         return;
       }
-      router.push("/app");
+      if ("mfaRequired" in res && res.mfaRequired) {
+        setMfa(true);
+        return;
+      }
+      router.push(destination);
       router.refresh();
     });
   }
+
+  if (mfa) return (
+    <form onSubmit={submit} className="space-y-4">
+      <Input label="Authenticator code" autoComplete="one-time-code" inputMode="numeric"
+        value={code} onChange={(event) => setCode(event.target.value)} maxLength={6} required />
+      {error && <p role="alert" className="text-danger">{error}</p>}
+      <Button type="submit" loading={pending}>Verify</Button>
+    </form>
+  );
 
   return (
     <div className="space-y-5">

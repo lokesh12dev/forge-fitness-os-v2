@@ -2,6 +2,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { createClient, type Client } from "@libsql/client";
 import { drizzle } from "drizzle-orm/libsql";
+import { readMigrationFiles } from "drizzle-orm/migrator";
 import * as schema from "./schema";
 
 const globalForDb = globalThis as unknown as {
@@ -60,22 +61,19 @@ function wrapClientWithAutoSchema(client: Client, isRemote: boolean): Client {
         if (check.rows.length > 0) return;
 
         const candidates = [
-          path.join(process.cwd(), "drizzle", "0000_absent_devos.sql"),
-          path.join(process.cwd(), "app", "drizzle", "0000_absent_devos.sql"),
+          path.join(process.cwd(), "drizzle"),
+          path.join(process.cwd(), "app", "drizzle"),
         ];
-        for (const sqlPath of candidates) {
-          if (fs.existsSync(/*turbopackIgnore: true*/ sqlPath)) {
-            const sql = fs.readFileSync(/*turbopackIgnore: true*/ sqlPath, "utf8");
-            const statements = sql
-              .split("--> statement-breakpoint")
-              .map((s) => s.trim())
-              .filter(Boolean);
-            for (const stmt of statements) {
-              await rawExecute(stmt);
-            }
-            break;
-          }
-        }
+        const folder = candidates.find((candidate) => fs.existsSync(path.join(candidate, "meta", "_journal.json")));
+        if (!folder) throw new Error("Database migrations are missing from the application.");
+        const migrations = readMigrationFiles({ migrationsFolder: folder });
+        await rawBatch([
+          "CREATE TABLE IF NOT EXISTS __drizzle_migrations (id SERIAL PRIMARY KEY, hash text NOT NULL, created_at numeric)",
+          ...migrations.flatMap((migration) => [
+            ...migration.sql.map((statement) => statement.trim()).filter(Boolean),
+            { sql: "INSERT INTO __drizzle_migrations (hash, created_at) VALUES (?, ?)", args: [migration.hash, migration.folderMillis] },
+          ]),
+        ], "write");
       })().catch((err) => {
         initPromise = null;
         throw err;
@@ -136,5 +134,6 @@ export const authSchema = {
   session: schema.authSessions,
   account: schema.authAccounts,
   verification: schema.authVerifications,
+  twoFactor: schema.authTwoFactors,
 };
 export { schema };

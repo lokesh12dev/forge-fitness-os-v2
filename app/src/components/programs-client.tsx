@@ -69,12 +69,14 @@ const WEEK_ORDER = [
 ];
 
 export function PlansOsClient({
+  userId,
   slugToId,
   activeWorkoutId,
   weeklySetsCount,
   initialPlan,
   serverUpdatedAt = 0,
 }: {
+  userId: string;
   slugToId: [string, string][];
   activeWorkoutId: string | null;
   weeklySetsCount: number;
@@ -103,7 +105,7 @@ export function PlansOsClient({
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    const cached = loadPlanState();
+    const cached = loadPlanState(userId);
     const resolved = resolvePlanStateConflict(
       cached,
       cached.updatedAt ?? 0,
@@ -111,9 +113,9 @@ export function PlansOsClient({
       serverUpdatedAt,
     );
     setPlan(resolved);
-    savePlanState(resolved);
+    savePlanState(userId, resolved);
     setTodayDow(new Date().getDay());
-  }, [initialPlan, serverUpdatedAt]);
+  }, [initialPlan, serverUpdatedAt, userId]);
 
   const slugMap = useMemo(() => new Map(slugToId), [slugToId]);
   const allTemplates = useMemo(() => getAllCuratedTemplates(), []);
@@ -125,8 +127,8 @@ export function PlansOsClient({
     setPlan((prev) => {
       if (undoLabel) setUndoSnap({ label: undoLabel, state: prev });
       const next = { ...updater(prev), updatedAt: Date.now() };
-      savePlanState(next);
-      void syncPlanStateToServer(next).then((resolved) => {
+      savePlanState(userId, next);
+      void syncPlanStateToServer(userId, next).then((resolved) => {
         if (resolved && resolved.updatedAt && resolved.updatedAt > (next.updatedAt ?? 0)) {
           setPlan(resolved);
         }
@@ -913,8 +915,8 @@ export function PlansOsClient({
             variant="primary"
             size="md"
             onClick={() => {
-              const restore = undoSnap.state;
-              savePlanState(restore);
+              const restore = { ...undoSnap.state, updatedAt: Date.now() };
+              void syncPlanStateToServer(userId, restore);
               setPlan(restore);
               setUndoSnap(null);
             }}

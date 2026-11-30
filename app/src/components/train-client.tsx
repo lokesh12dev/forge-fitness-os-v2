@@ -29,6 +29,8 @@ export type TrainClientProps = {
     id: string;
     name: string;
     durationMin: number;
+    scheduledId?: string;
+    restDay: boolean;
     exerciseCount: number;
   };
   programDays: Array<{
@@ -114,24 +116,25 @@ export function TrainClient(props: TrainClientProps) {
                     {props.enrolledProgramName}
                   </h2>
                   <p className="mt-1 text-[length:var(--font-body-size)] text-fg-secondary tabular-nums">
-                    Next: {props.upcomingDay.name} · {props.upcomingDay.durationMin} min
+                    {props.upcomingDay.restDay ? "Rest day" : `${props.upcomingDay.name} · ${props.upcomingDay.durationMin} min`}
                   </p>
                 </div>
                 <Link
-                  href="/app/programs"
+                  href="/app/train/plan"
                   className="inline-flex min-h-11 shrink-0 items-center rounded-full px-3 text-[length:var(--font-caption-size)] font-semibold text-accent-text hover:bg-surface-raised"
                 >
                   Edit
                 </Link>
               </div>
 
-              <form action={startWorkout}>
+              {!props.upcomingDay.restDay && <form action={startWorkout}>
                 <input type="hidden" name="dayId" value={props.upcomingDay.id} />
+                <input type="hidden" name="scheduledId" value={props.upcomingDay.scheduledId ?? ""} />
                 <Button type="submit" variant="primary" size="lg" fullWidth>
                   <Play className="size-4 fill-current" aria-hidden="true" />
                   <span>Start</span>
                 </Button>
-              </form>
+              </form>}
             </section>
           )}
 

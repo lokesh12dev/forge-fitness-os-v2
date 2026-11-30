@@ -395,9 +395,15 @@ export function SettingsClient({
           title="Coach"
           leading={<MessageCircle className="size-5 text-accent-text" aria-hidden="true" />}
           chevron
-          href="/app/coach"
+          href="/app/chat"
         />
       </ListGroup>
+
+      {!user.isDemo && (
+        <ListGroup title="Security">
+          <ListRow title="Authenticator" href="/app/security" chevron />
+        </ListGroup>
+      )}
 
       <ListGroup title="Friends">
         <ListRow
@@ -408,6 +414,10 @@ export function SettingsClient({
         />
       </ListGroup>
 
+      <ListGroup title="Gyms">
+        <ListRow title="Find a gym" href="/gyms" chevron />
+        {!user.isDemo && <ListRow title="Gym bookings" href="/app/gym/bookings" chevron />}
+      </ListGroup>
       <ListGroup title="Gym pass">
         <ListRow
           title="Gym pass"

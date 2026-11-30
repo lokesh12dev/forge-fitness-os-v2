@@ -33,7 +33,7 @@ test.describe("Mega Prompt E2E Flows", () => {
     await expect(page.locator("main")).toContainText("Yellow Dal Tadka");
   });
 
-  test("Form Check never sends video upload network requests", async ({ page }) => {
+  test("Form review reports upload availability accurately", async ({ page }) => {
     const videoRequests: string[] = [];
     page.on("request", (req) => {
       const ct = req.headers()["content-type"] ?? "";
@@ -46,7 +46,7 @@ test.describe("Mega Prompt E2E Flows", () => {
     await page.goto("/api/demo-login", { waitUntil: "networkidle" });
     await page.goto("/app/form-check", { waitUntil: "networkidle" });
 
-    await expect(page.locator("body")).toContainText("Runs on this device. Nothing uploaded.");
+    await expect(page.locator("body")).toContainText("Video sharing is unavailable.");
     expect(videoRequests).toEqual([]);
   });
 

@@ -1,9 +1,5 @@
-import path from "node:path";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test } from "@playwright/test";
-
-const ARTIFACT_DIR =
-  "/Users/m.lokesh/.gemini/antigravity/brain/9813cb3c-812e-4d81-9a5d-94ca3ba01ea3";
 
 test.describe("Design System & Auth Verification", () => {
   test("Design System renders Light, Dark, 200% zoom, 44px targets, Escape dialogs, and passes axe-core at 390x844 and 1440x900", async ({
@@ -32,7 +28,7 @@ test.describe("Design System & Auth Verification", () => {
     const axeLightMobile = await new AxeBuilder({ page }).analyze();
     expect(axeLightMobile.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
     await page.screenshot({
-      path: path.join(ARTIFACT_DIR, "design-system-light-mobile.png"),
+      path: test.info().outputPath("design-system-light-mobile.png"),
       fullPage: true,
     });
 
@@ -43,7 +39,7 @@ test.describe("Design System & Auth Verification", () => {
     const axeDarkMobile = await new AxeBuilder({ page }).analyze();
     expect(axeDarkMobile.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
     await page.screenshot({
-      path: path.join(ARTIFACT_DIR, "design-system-dark-mobile.png"),
+      path: test.info().outputPath("design-system-dark-mobile.png"),
       fullPage: true,
     });
 
@@ -67,7 +63,7 @@ test.describe("Design System & Auth Verification", () => {
     const axeDarkDesktop = await new AxeBuilder({ page }).analyze();
     expect(axeDarkDesktop.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
     await page.screenshot({
-      path: path.join(ARTIFACT_DIR, "design-system-dark-desktop.png"),
+      path: test.info().outputPath("design-system-dark-desktop.png"),
       fullPage: true,
     });
 
@@ -77,7 +73,7 @@ test.describe("Design System & Auth Verification", () => {
     const axeLightDesktop = await new AxeBuilder({ page }).analyze();
     expect(axeLightDesktop.violations.filter((v) => v.impact === "critical" || v.impact === "serious")).toEqual([]);
     await page.screenshot({
-      path: path.join(ARTIFACT_DIR, "design-system-light-desktop.png"),
+      path: test.info().outputPath("design-system-light-desktop.png"),
       fullPage: true,
     });
   });

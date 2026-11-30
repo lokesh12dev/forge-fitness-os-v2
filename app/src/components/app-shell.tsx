@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import {
   BarChart3,
   Dumbbell,
@@ -13,13 +13,13 @@ import {
   Utensils,
 } from "lucide-react";
 import { Sidebar, TabBar } from "@/components/ui";
-import { cn } from "@/lib/utils";
 
 export interface ShellUser {
   id: string;
   name: string;
   initials: string;
   streak: number;
+  isDemo?: boolean;
   themePref?: "system" | "light" | "dark";
   textScale?: "default" | "large" | "100" | "125" | "150" | "200";
   reduceMotion?: boolean;
@@ -35,14 +35,15 @@ export type ActiveWorkoutRef = {
 function resolvePageTitle(pathname: string): string {
   if (pathname === "/app") return "Today";
   if (pathname.startsWith("/app/train/") && pathname.endsWith("/summary")) return "Summary";
+  if (pathname === "/app/train/plan") return "Train";
   if (pathname.startsWith("/app/train/")) return "Workout";
   if (pathname.startsWith("/app/train")) return "Train";
   if (pathname.startsWith("/app/programs")) return "Programs";
   if (pathname.startsWith("/app/exercises")) return "Exercises";
-  if (pathname.startsWith("/app/form-check")) return "Form Check";
+  if (pathname.startsWith("/app/form-check")) return "Form review";
   if (pathname.startsWith("/app/nutrition")) return "Eat";
   if (pathname.startsWith("/app/progress")) return "Progress";
-  if (pathname.startsWith("/app/coach")) return "Coach";
+  if (pathname.startsWith("/app/chat")) return "Chat";
   if (pathname.startsWith("/app/social")) return "Community";
   if (pathname.startsWith("/app/settings")) return "You";
   return "FORGE";
@@ -51,18 +52,43 @@ function resolvePageTitle(pathname: string): string {
 export function AppShell({
   user,
   activeWorkout = null,
-  unreadChatCount = 0,
   children,
 }: {
   user: ShellUser;
   activeWorkout?: ActiveWorkoutRef;
-  unreadChatCount?: number;
   children: ReactNode;
 }) {
   const pathname = usePathname();
+  const [unreadChatCount, setUnreadChatCount] = useState(0);
+
+  useEffect(() => {
+    if (user.isDemo) return;
+    const controller = new AbortController();
+    async function refreshUnread() {
+      if (document.visibilityState === "hidden") return;
+      try {
+        const response = await fetch("/api/chat/unread", { signal: controller.signal });
+        if (!response.ok) return;
+        const { count } = await response.json();
+        if (typeof count === "number") setUnreadChatCount(count);
+      } catch {
+        // Refresh automatically on the next interval or navigation.
+      }
+    }
+    void refreshUnread();
+    const timer = window.setInterval(refreshUnread, 15000);
+    window.addEventListener("focus", refreshUnread);
+    window.addEventListener("forge-chat-read", refreshUnread);
+    return () => {
+      controller.abort();
+      window.clearInterval(timer);
+      window.removeEventListener("focus", refreshUnread);
+      window.removeEventListener("forge-chat-read", refreshUnread);
+    };
+  }, [pathname, user.id, user.isDemo]);
+
   const isActiveSessionScreen =
-    pathname.startsWith("/app/train/") && !pathname.endsWith("/summary");
-  const isFormCheckHero = pathname.startsWith("/app/form-check");
+    pathname.startsWith("/app/train/") && pathname !== "/app/train/plan" && !pathname.endsWith("/summary");
 
   useEffect(() => {
     const html = document.documentElement;
@@ -150,7 +176,7 @@ export function AppShell({
 
   const title = resolvePageTitle(pathname);
 
-  if (isActiveSessionScreen || isFormCheckHero) {
+  if (isActiveSessionScreen) {
     return (
       <div className="min-h-screen bg-canvas text-fg">
         <a

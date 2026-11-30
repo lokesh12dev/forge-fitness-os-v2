@@ -234,11 +234,4 @@ export async function seedIsolatedDemoUser(userId: string) {
     })
     .onConflictDoNothing();
 
-  await db.insert(schema.coachMessages).values({
-    id: `${prefix}-cm-1`,
-    userId,
-    role: "coach",
-    content: "Welcome to your isolated 24-hour guest workspace. Logs here belong only to this demo session.",
-    createdAt: now,
-  });
 }

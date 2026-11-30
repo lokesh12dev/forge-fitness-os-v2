@@ -21,6 +21,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         name: user.name,
         initials: user.initials,
         streak: user.streak,
+        isDemo: user.isDemo,
         themePref: (user.themePref as "system" | "light" | "dark") || "system",
         textScale: (user.textScale as "default" | "large") || "default",
         reduceMotion: Boolean(user.reduceMotion),

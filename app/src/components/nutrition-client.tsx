@@ -1,8 +1,10 @@
 "use client";
 
+import Link from "next/link";
+
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Droplets, Plus, ScanLine, Search, Trash2, Utensils } from "lucide-react";
+import { MessageCircle, Droplets, Plus, ScanLine, Search, Trash2, Utensils } from "lucide-react";
 import {
   Button,
   EmptyState,
@@ -17,7 +19,6 @@ import {
 } from "@/components/ui";
 import { addWater, deleteFood, logFood, updateTargets } from "@/app/actions";
 import { BarcodeScannerModal } from "@/components/barcode-scanner-modal";
-import { PhotoMealScanner } from "@/components/photo-meal-scanner";
 import { FOOD_DATABASE, type FoodItem } from "@/lib/food-db";
 import { hitRemainingProtein } from "@/lib/nutrition-engine";
 import { ONT_CORE_FOODS, resolveFoodPhoto } from "@/lib/opennutri-core";
@@ -101,7 +102,6 @@ export function NutritionClient(props: Props) {
   const [toast, setToast] = useState<string | null>(null);
 
   const [barcodeOpen, setBarcodeOpen] = useState(false);
-  const [photoOpen, setPhotoOpen] = useState(false);
   const [targetsOpen, setTargetsOpen] = useState(false);
   const [customOpen, setCustomOpen] = useState(false);
   const [selectedFood, setSelectedFood] = useState<SearchFood | null>(null);
@@ -415,9 +415,10 @@ export function NutritionClient(props: Props) {
             <IconButton aria-label="Scan barcode" variant="surface" onClick={() => setBarcodeOpen(true)}>
               <ScanLine className="size-5" aria-hidden="true" />
             </IconButton>
-            <IconButton aria-label="Photo meal scan" variant="surface" onClick={() => setPhotoOpen(true)}>
-              <Camera className="size-5" aria-hidden="true" />
-            </IconButton>
+            <Link href="/app/chat" className="inline-flex min-h-11 items-center gap-2 text-accent-text">
+              <MessageCircle className="size-5" aria-hidden="true" />
+              Ask coach
+            </Link>
             <Button variant="secondary" onClick={() => setCustomOpen(true)}>
               Custom
             </Button>
@@ -648,24 +649,6 @@ export function NutritionClient(props: Props) {
           onSelectFood={handleBarcodeSelect}
         />
       )}
-
-      <PhotoMealScanner
-        open={photoOpen}
-        onClose={() => setPhotoOpen(false)}
-        onLogMeal={(meal) => {
-          setPhotoOpen(false);
-          submitFood({
-            name: meal.title,
-            serving: "1 meal",
-            calories: meal.totalCalories,
-            protein: meal.totalProtein,
-            carbs: meal.totalCarbs,
-            fat: meal.totalFat,
-            source: "photo",
-          });
-          setTab("today");
-        }}
-      />
 
       <Toast message={toast} tone="success" onDismiss={() => setToast(null)} />
     </div>

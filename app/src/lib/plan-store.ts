@@ -37,7 +37,7 @@ export interface PlanScheduleState {
   updatedAt?: number;
 }
 
-export const PLAN_STATE_STORAGE_KEY = "forge_plan_state_v1";
+const planStorageKey = (userId: string) => "forge_plan_state_v2:" + userId;
 
 export const DEFAULT_PLAN_STATE: PlanScheduleState = {
   scheduleMode: "week",
@@ -99,10 +99,10 @@ export const DEFAULT_PLAN_STATE: PlanScheduleState = {
   ],
 };
 
-export function loadPlanState(): PlanScheduleState {
+export function loadPlanState(userId: string): PlanScheduleState {
   if (typeof window === "undefined") return DEFAULT_PLAN_STATE;
   try {
-    const raw = localStorage.getItem(PLAN_STATE_STORAGE_KEY);
+    const raw = localStorage.getItem(planStorageKey(userId));
     if (!raw) return DEFAULT_PLAN_STATE;
     const parsed = JSON.parse(raw) as Partial<PlanScheduleState>;
     if (!Array.isArray(parsed.routines) || parsed.routines.length === 0) return DEFAULT_PLAN_STATE;
@@ -118,14 +118,14 @@ export function loadPlanState(): PlanScheduleState {
   }
 }
 
-export function savePlanState(state: PlanScheduleState) {
+export function savePlanState(userId: string, state: PlanScheduleState) {
   const stamped: PlanScheduleState = {
     ...state,
     updatedAt: state.updatedAt ?? Date.now(),
   };
   if (typeof window === "undefined") return;
   try {
-    localStorage.setItem(PLAN_STATE_STORAGE_KEY, JSON.stringify(stamped));
+    localStorage.setItem(planStorageKey(userId), JSON.stringify(stamped));
   } catch {}
 }
 
@@ -148,21 +148,21 @@ export function resolvePlanStateConflict(
   return { ...localState, updatedAt: localUpdatedAt };
 }
 
-export async function syncPlanStateToServer(state: PlanScheduleState): Promise<PlanScheduleState | null> {
+export async function syncPlanStateToServer(userId: string, state: PlanScheduleState): Promise<PlanScheduleState | null> {
   const stamped = { ...state, updatedAt: state.updatedAt ?? Date.now() };
-  savePlanState(stamped);
+  savePlanState(userId, stamped);
   if (typeof window === "undefined" || typeof fetch !== "function") return stamped;
   try {
     const res = await fetch("/api/schedule", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ state: stamped, clientUpdatedAt: stamped.updatedAt }),
+      body: JSON.stringify({ userId, state: stamped, clientUpdatedAt: stamped.updatedAt }),
     });
     if (!res.ok) return stamped;
     const json = (await res.json()) as { conflictResolvedBy?: string; state?: PlanScheduleState; updatedAt?: number };
     if (json.conflictResolvedBy === "server" && json.state) {
       const winner = { ...json.state, updatedAt: json.updatedAt ?? Date.now() };
-      savePlanState(winner);
+      savePlanState(userId, winner);
       return winner;
     }
     return stamped;

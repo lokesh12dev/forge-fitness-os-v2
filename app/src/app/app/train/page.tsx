@@ -3,7 +3,7 @@ import { getWorkspace, programDays as getProgramDays, todayPlan } from "@/lib/qu
 import { estimateSessionMinutes } from "@/lib/engine";
 import { FULL_EXERCISE_CATALOG, CATALOG_BY_ID, resolveCatalogId } from "@/lib/opengym-catalog";
 import { getScheduledRoutinesForDate } from "@/lib/plan-store";
-import { dateKeyInTimeZone } from "@/lib/date";
+import { calendarDay, dateKeyInTimeZone } from "@/lib/date";
 import { TrainClient } from "@/components/train-client";
 
 export default async function TrainPage() {
@@ -12,8 +12,8 @@ export default async function TrainPage() {
   const plan = todayPlan(ws);
   const tz = user.timezone || "Asia/Kolkata";
   const todayKey = ws.today || dateKeyInTimeZone(new Date(), tz);
-  const scheduledToday = getScheduledRoutinesForDate(ws.scheduleState, todayKey, new Date().getDay());
-  const scheduledRoutine = scheduledToday[0] ?? ws.scheduleState.routines[0] ?? null;
+  const scheduledToday = getScheduledRoutinesForDate(ws.scheduleState, todayKey, calendarDay(todayKey).getUTCDay());
+  const scheduledRoutine = scheduledToday[0] ?? null;
 
   const upcomingName =
     scheduledRoutine?.name ?? plan?.day.name ?? "Push A";
@@ -89,6 +89,8 @@ export default async function TrainPage() {
       enrolledProgramName={ws.enrolledRoutine?.name ?? "Training Plan"}
       upcomingDay={{
         id: plan?.day.id ?? "",
+        scheduledId: scheduledRoutine?.slots.length ? scheduledRoutine.id : undefined,
+        restDay: ws.scheduleState.dayOverrides[todayKey] === "rest",
         name: upcomingName,
         durationMin,
         exerciseCount: upcomingExercisesCount,

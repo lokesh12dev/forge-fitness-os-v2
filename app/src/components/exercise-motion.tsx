@@ -134,8 +134,9 @@ export function ExerciseMotionDemo({
   const showVideo = Boolean(clipSrc && !clipFailed && playing);
   const showStill = Boolean(stillSrc && !stillFailed && (!clipSrc || clipFailed || !playing));
 
+  const canToggle = interactive && Boolean(clipSrc && !clipFailed);
   const handleTogglePlay = () => {
-    if (!interactive) return;
+    if (!canToggle) return;
     if (clipFailed && stillFailed) {
       setClipFailed(false);
       setStillFailed(false);
@@ -147,11 +148,11 @@ export function ExerciseMotionDemo({
 
   return (
     <div
-      onClick={handleTogglePlay}
-      role={interactive ? "button" : undefined}
-      tabIndex={interactive ? 0 : undefined}
+      onClick={canToggle ? handleTogglePlay : undefined}
+      role={canToggle ? "button" : undefined}
+      tabIndex={canToggle ? 0 : undefined}
       onKeyDown={
-        interactive
+        canToggle
           ? (e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
@@ -161,13 +162,13 @@ export function ExerciseMotionDemo({
           : undefined
       }
       aria-label={
-        interactive
+        canToggle
           ? `${name ?? "Exercise"} animation (${playing ? "tap to pause" : "tap to play"})`
           : undefined
       }
       className={cn(
         "relative flex h-[240px] w-full items-center justify-center select-none overflow-hidden rounded-[var(--radius-card)] bg-white sm:h-[280px]",
-        interactive && "cursor-pointer",
+        canToggle && "cursor-pointer",
         !showVideo && !showStill && "bg-surface-raised",
         className,
       )}
@@ -198,7 +199,7 @@ export function ExerciseMotionDemo({
       ) : (
         <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-mist">
           <Dumbbell className="size-9 opacity-60" />
-          <span className="text-xs">No built-in animation — add your photo or video below</span>
+          <span className="text-xs">Video soon</span>
         </div>
       )}
 
@@ -215,7 +216,7 @@ export function ExerciseMotionDemo({
         </button>
       )}
 
-      {interactive && (clipSrc || stillSrc) && !(clipFailed && stillFailed) && (
+      {canToggle && (
         <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#4B5058]/85 px-3.5 py-1.5 text-[12px] font-medium text-white shadow-sm backdrop-blur-md">
           {playing ? <Pause className="size-3 fill-current" /> : <Play className="size-3 fill-current" />}
           <span>{playing ? "tap to pause" : "tap to play"}</span>

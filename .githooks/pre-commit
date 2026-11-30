@@ -1,0 +1,6 @@
+#!/bin/sh
+set -eu
+cd "$(git rev-parse --show-toplevel)"
+node scripts/check-no-ai.mjs
+node scripts/check-copy.mjs
+node scripts/check-secrets.mjs

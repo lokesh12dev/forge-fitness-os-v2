@@ -21,15 +21,6 @@ const STORY_BEATS: StoryBeat[] = [
     height: 1688,
   },
   {
-    id: "see-form",
-    title: "See your form.",
-    line: "Private on-device camera form check. Live skeleton tracking and a single score — your video never leaves your phone.",
-    imageSrc: "/landing/see-form.webp",
-    imageAlt: "FORGE private on-device camera form check studio",
-    width: 1200,
-    height: 750,
-  },
-  {
     id: "eat-indian",
     title: "Eat Indian food right.",
     line: "Built on native IFCT Indian nutrition data alongside global foods. Track roti, dal, paneer, idli, and protein gaps without guessing.",
@@ -105,6 +96,7 @@ export default async function LandingPage() {
             <a href={CRM_BASE_URL} className="inline-flex min-h-11 items-center hover:text-fg">
               Gym &amp; Trainer CRM
             </a>
+            <Link href="/gyms" className="inline-flex min-h-11 items-center hover:text-fg">Find a gym</Link>
             <Link href="/login" className="inline-flex min-h-11 items-center hover:text-fg">
               Sign in
             </Link>

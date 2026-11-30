@@ -1,6 +1,6 @@
 /**
  * FORGE Subscription Plans & Feature Gates (I4)
- * Free forever logging, Pro AI coaching & vision, Gym B2B portal.
+ * Workout logging and gym portal plan metadata.
  * Mock payment adapters for Razorpay (India) & Stripe (Global).
  */
 
@@ -40,17 +40,14 @@ export const PLANS: Record<PlanTier, PlanDetails> = {
     badge: "Most Popular",
     priceMonthlyUsd: 9.99,
     priceMonthlyInr: 799,
-    description: "Your autonomous AI strength coach & computer vision training partner.",
+    description: "Workout planning and training history.",
     highlight: true,
     features: [
       "Everything in Free",
       "Adaptive Auto-Regulation & target load engine",
       "Voice & natural language set logging",
-      "AI Coach chat with workout re-planning",
-      "Computer Vision Pose Form Check (MediaPipe)",
-      "Photo-to-Macro meal recognition",
       "Advanced fatigue recovery heatmap & 12-week trends",
-      "Unlimited custom routines & program generator",
+      "Custom routines",
     ],
   },
   gym_b2b: {

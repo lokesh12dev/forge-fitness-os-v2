@@ -10,6 +10,7 @@ export default async function ProgramsPage() {
 
   return (
     <PlansOsClient
+      userId={user.id}
       slugToId={slugPairs}
       activeWorkoutId={ws.activeWorkout?.id ?? null}
       weeklySetsCount={ws.weekSets.length}

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isFeatureFlagEnabled, DEFAULT_FEATURE_FLAGS } from "./feature-flags";
+import { isFeatureFlagEnabled } from "./feature-flags";
 import {
   parseWorkoutCSV,
   detectCSVFormat,
@@ -13,7 +13,6 @@ import {
   adaptForCrowdedGym,
   type ScheduledDay,
 } from "./adaptive-features";
-import { coachReply, type CoachContext } from "./coach";
 import {
   computeProgressionHint,
   generateWarmupRamp,
@@ -25,7 +24,6 @@ describe("Phase 4: Feature Flags Engine", () => {
   it("evaluates default feature flags accurately", () => {
     expect(isFeatureFlagEnabled("import_export_csv")).toBe(true);
     expect(isFeatureFlagEnabled("programs_library_10")).toBe(true);
-    expect(isFeatureFlagEnabled("ai_coach_advanced")).toBe(true);
     expect(isFeatureFlagEnabled("plateau_detection")).toBe(true);
     expect(isFeatureFlagEnabled("crowded_gym_mode")).toBe(true);
   });
@@ -209,76 +207,6 @@ describe("Phase 4: Crowded Gym Mode (B7)", () => {
 
     // Pull-up was already bodyweight so not substituted
     expect(result.adaptedExercises[2].name).toBe("Pull-Up");
-  });
-});
-
-describe("Phase 4: AI Coach Advanced Intelligence (F2)", () => {
-  const dummyContext: CoachContext = {
-    name: "Alex",
-    readiness: 82,
-    sleep: 7.8,
-    hrv: 65,
-    proteinTarget: 180,
-    proteinConsumed: 120,
-    caloriesTarget: 2600,
-    caloriesConsumed: 1900,
-    planName: "Push A",
-    planFocus: "Chest & Shoulders",
-    planExercises: ["Bench Press", "OHP", "Lateral Raise"],
-    programName: "PPL Hypertrophy",
-    lastWorkout: { name: "Pull A", daysAgo: 1, volume: 14200 },
-    prs: [{ exercise: "Barbell Bench Press", value: 110 }],
-    recovery: [{ label: "Chest", recovery: 92 }],
-    streak: 18,
-  };
-
-  it("provides periodization advice when asked about a plateau or stall", () => {
-    const reply = coachReply("I hit a plateau on bench press, how to break it?", dummyContext);
-    expect(reply).toContain("Plateau detected");
-    expect(reply).toContain("Micro-Loading");
-    expect(reply).toContain("Periodized Rep Shift");
-  });
-
-  it("details deload protocol when asked about deloading", () => {
-    const reply = coachReply("How should I structure my deload week?", dummyContext);
-    expect(reply).toContain("The FORGE Deload Protocol");
-    expect(reply).toContain("Intensity");
-    expect(reply).toContain("Volume");
-  });
-
-  it("explains equipment alternatives when the gym is crowded", () => {
-    const reply = coachReply("The gym is crowded and benches are full", dummyContext);
-    expect(reply).toContain("Crowded Gym Mode");
-    expect(reply).toContain("Heavy Dumbbell Bench Press");
-  });
-
-  it("provides reschedule advice when a session was missed", () => {
-    const reply = coachReply("I missed my workout yesterday", dummyContext);
-    expect(reply).toContain("Rolling Slide");
-    expect(reply).toContain("Antagonist Superset Merge");
-  });
-
-  it("auto-swaps exercises for joint-specific soreness (advice.fit)", () => {
-    const reply = coachReply("My shoulder hurts during pressing today", dummyContext);
-    expect(reply).toContain("Soreness-Aware Load Regulation");
-    expect(reply).toContain("Neutral-Grip Dumbbell Floor Press");
-  });
-
-  it("generates a structured superset time-crunch workout for requested minutes", () => {
-    const reply = coachReply("I only have 25 minutes to train", dummyContext);
-    expect(reply).toContain("Time-Crunch Adaptive Plan");
-    expect(reply).toContain("25 Minutes");
-    expect(reply).toContain("Superset Block A");
-  });
-
-  it("builds a full weekly check-in audit and form check response", () => {
-    const audit = coachReply("Give me my weekly check-in summary", dummyContext);
-    expect(audit).toContain("Weekly Check-In Audit");
-    expect(audit).toContain("18-day active streak");
-
-    const form = coachReply("How do I run a form check video?", dummyContext);
-    expect(form).toContain("AI Form Check");
-    expect(form).toContain("/app/form-check");
   });
 });
 
