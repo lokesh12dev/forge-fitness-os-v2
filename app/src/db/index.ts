@@ -30,7 +30,16 @@ function resolveLocalDbUrl(): string {
   return `file:${inApp}`;
 }
 
+function isolatedPreview(): boolean {
+  if (process.env.FORGE_ISOLATED_PREVIEW !== "1") return false;
+  if (process.env.VERCEL_ENV === "production") {
+    throw new Error("Isolated preview storage is unavailable in production.");
+  }
+  return true;
+}
+
 export function resolveDbConfig(): { url: string; authToken?: string; isRemote: boolean } {
+  if (isolatedPreview()) return { url: "file:/tmp/forge-preview.db", isRemote: false };
   const tursoUrl = process.env.TURSO_DATABASE_URL?.trim();
   if (tursoUrl) {
     return {
@@ -106,7 +115,7 @@ function getClient(): Client {
   }
   // On Vercel without a remote DB, initialize /tmp/forge.db from Drizzle SQL
   // on first query (data resets on cold start). Set TURSO_DATABASE_URL for persistence.
-  if (process.env.VERCEL && !process.env.TURSO_DATABASE_URL?.trim() && !process.env.FORGE_DATABASE_URL?.trim()) {
+  if (!isolatedPreview() && process.env.VERCEL && !process.env.TURSO_DATABASE_URL?.trim() && !process.env.FORGE_DATABASE_URL?.trim()) {
     return wrapClientWithAutoSchema(createClient({ url: "file:/tmp/forge.db" }), false);
   }
   const cfg = resolveDbConfig();
@@ -114,8 +123,8 @@ function getClient(): Client {
     url: cfg.url,
     authToken: cfg.authToken,
   });
-  if (cfg.isRemote) {
-    return wrapClientWithAutoSchema(client, true);
+  if (isolatedPreview() || cfg.isRemote) {
+    return wrapClientWithAutoSchema(client, cfg.isRemote);
   }
   if (!cfg.isRemote) {
     void client.executeMultiple("PRAGMA busy_timeout = 8000;\nPRAGMA journal_mode = WAL;\nPRAGMA foreign_keys = ON;").catch(() => {});

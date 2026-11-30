@@ -46,6 +46,11 @@ export default async function LoginPage({
             </div>
           </div>
 
+          {process.env.FORGE_ISOLATED_PREVIEW === "1" && (
+            <p className="mb-4 text-[length:var(--font-caption-size)] text-fg-secondary">
+              Preview data is temporary. Use test details.
+            </p>
+          )}
           <LoginForm initialError={error} destination={destination} />
         </div>
       </main>
