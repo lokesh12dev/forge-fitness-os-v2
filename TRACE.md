@@ -4,7 +4,7 @@ The acceptance percentage counts only full v4 PASS rows. Local browser results a
 
 | ID | Requirement | Status | Remaining proof or implementation |
 |---|---|---|---|
-| R-A1 | Separate /login and /business/login with distinct copy and branding | PARTIAL | Separate login URLs exist. Full deployed evidence pending. |
+| R-A1 | Separate /login and /business/login with distinct copy and branding | PASS | Separate login pages and cross-links in both themes and viewports. [Deployed Playwright](EVIDENCE/R-A1/playwright.txt) |
 | R-A2 | Client sign-up, sign-in, sign-out, sign-out-everywhere, session | PARTIAL | Sign-up and local session revocation exist. Sign-out everywhere and persistent preview sessions are open. |
 | R-A3 | Password reset and email verification end to end (sandbox email | NOT-BUILT | Password reset and email verification delivery are absent. |
 | R-A4 | Magic link and email+password fully working; phone OTP, Google, Apple | PARTIAL | Credential login exists. Magic links, provider adapters and delivery proof are open. |
@@ -29,12 +29,12 @@ The acceptance percentage counts only full v4 PASS rows. Local browser results a
 | D-MAP1 | Leaflet/OSM map with a pin for every Tier R and Tier D record that has | PARTIAL | Leaflet and both tiers available in Demo mode. Complete deployed interaction matrix is open. |
 | D-MAP2 | <MapAttribution> on every map view; test fails if missing | PARTIAL | Attribution mounted across marketplace maps. Final deployed proof and negative check are open. |
 | D-MAP3 | Coordinate Directions links and locality filter (Thoraipakkam, | PARTIAL | Coordinate directions and locality form exist. Full deployed filter walkthrough is open. |
-| D-MAP4 | Offline/blocked tiles degrade cleanly | PARTIAL | Blocked tiles and denied location have local browser coverage. Deployed evidence is open. |
+| D-MAP4 | Offline/blocked tiles degrade cleanly | PASS | Blocked map tiles and denied location preserve the list and attribution. [Deployed failure injection](EVIDENCE/D-MAP4/playwright.txt) |
 | D-MAP5 | Claim/Suggest flow into the ADMIN queue, no auto-approval | PARTIAL | Claim and suggestion forms insert pending rows. Deployed admin workflow requires durable storage. |
 | D-MAP6 | Terms of Use and Privacy Policy (DRAFT, "requires legal review") | PARTIAL | Terms and privacy drafts are linked. Deployed settings and legal review are open. |
-| D-DIR1 | All 28 Tier R records seeded and rendered exactly per 4.5, with source | PARTIAL | 28 seeded records, source and geocode checks, and browser assertions exist. Full deployed captures are open. |
-| D-DIR2 | Tier R pages contain no booking, plan, sponsor, FORGE review, FORGE | PARTIAL | Forbidden Tier R elements checked locally on all 28 details. Full deployed crawl is open. |
-| D-DIR3 | scripts/geocode-directory.mjs and scripts/verify-map.mjs: coordinates | PARTIAL | 35 Nominatim requests cached and 24 approximate points validated. Deployed reconciliation is open. |
+| D-DIR1 | All 28 Tier R records seeded and rendered exactly per 4.5, with source | PASS | 28 live directory records checked against the source and captured. [Deployed Playwright](EVIDENCE/D-DIR1/playwright.txt) |
+| D-DIR2 | Tier R pages contain no booking, plan, sponsor, FORGE review, FORGE | PASS | All 28 live listings exclude integrated marketplace controls. [Deployed Playwright](EVIDENCE/D-DIR2/playwright.txt) |
+| D-DIR3 | scripts/geocode-directory.mjs and scripts/verify-map.mjs: coordinates | PASS | 24 sourced approximate points and four unconfirmed records. [Source checks and deployed Playwright](EVIDENCE/D-DIR3/source-validation.txt) |
 | D-M1 | Search by name/locality/near me; filters price, rating (Tier D), | PARTIAL | Search, locality, near me, type, price, open now and tour filters exist. Rating, amenity and distance radius are open. |
 | D-M2 | Tier D detail tabs Overview, Plans, Reviews, Staff; owned generated | PARTIAL | Demo overview, plans, staff and owned gallery exist. Reviews, structured data and sitemap are open. |
 | D-M3 | Pricing versioned (old bookings keep old price); full price (plan + | PARTIAL | Demo totals are published. Versioned pricing, itemised taxes and checkout equality are open. |

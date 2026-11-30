@@ -1,0 +1,4 @@
+Directory migration checked for 28 records.
+Verified 24 sourced coordinates and 4 unconfirmed records.
+  ✓  1 tests/v4-marketplace.spec.ts:36:3 › v4 marketplace › all 28 real directory details faithfully render their sources and exclude marketplace features (19.3s)
+  9 passed (1.7m)

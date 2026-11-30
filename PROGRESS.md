@@ -99,3 +99,17 @@ activation. [Razorpay payment link events](https://razorpay.com/docs/webhooks/pa
   3D on the sample listing.
 - The No-AI, copy and secret gates passed. Browser sign-in and payments used
   synthetic accounts and local payment fixtures.
+
+## v4 Chennai marketplace
+
+- Application preview `f543d90` is live as a protected Vercel Preview.
+- Nine marketplace scenarios and five sign-in/image scenarios passed in
+  Chromium against that deployment. Evidence is indexed in
+  [EVIDENCE/README.md](EVIDENCE/README.md).
+- The initial local browser pass exposed a correlated SQL expression and a
+  map marker accessibility issue. Both were corrected. An additional test
+  pass corrected route-transition timing and intrinsic-image-size assertions.
+- The Vercel CLI automatically provisioned a project automation credential.
+  Revoked the credential after the deployed checks. The credential count
+  returned to zero and Vercel authentication remained enabled.
+- Full v4 trace and page ledger remain open. See [STATE.md](STATE.md).

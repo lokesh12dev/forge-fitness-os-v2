@@ -40,6 +40,22 @@ for (const [key, value] of Object.entries(catalog.helpers ?? {})) {
   }
 }
 
+const publicSources = ["app/src/app", "app/src/components", "crm/src/app", "crm/src/components"];
+const unfinished = /\b(?:coming soon|photo soon|media soon|lorem ipsum)\b|>\s*TODO\b|\bhref\s*=\s*["']#["']/i;
+
+for (const directory of publicSources) {
+  const absoluteDirectory = path.join(ROOT, directory);
+  if (!fs.existsSync(absoluteDirectory)) continue;
+  for (const file of fs.readdirSync(absoluteDirectory, { recursive: true })) {
+    if (!/\.[cm]?[jt]sx?$/.test(file) || /(?:\.test|\.spec)\./.test(file)) continue;
+    const relativeFile = path.join(directory, file);
+    const lines = fs.readFileSync(path.join(ROOT, relativeFile), "utf8").split("\n");
+    for (const [index, line] of lines.entries()) {
+      if (unfinished.test(line)) violations.push(`unfinished public copy or dead link in ${relativeFile}:${index + 1}`);
+    }
+  }
+}
+
 if (violations.length > 0) {
   console.error("COPY BUDGET GATE FAILED:\n" + violations.map((v) => `  - ${v}`).join("\n"));
   process.exit(1);

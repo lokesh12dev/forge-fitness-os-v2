@@ -1,0 +1,5 @@
+  ✓  1 tests/v4-deployed-surfaces.spec.ts:9:3 › client and business sign-in are distinct at 390 light (2.8s)
+  ✓  2 tests/v4-deployed-surfaces.spec.ts:9:3 › client and business sign-in are distinct at 390 dark (1.7s)
+  ✓  3 tests/v4-deployed-surfaces.spec.ts:9:3 › client and business sign-in are distinct at 1440 light (1.8s)
+  ✓  4 tests/v4-deployed-surfaces.spec.ts:9:3 › client and business sign-in are distinct at 1440 dark (1.8s)
+  5 passed (10.6s)

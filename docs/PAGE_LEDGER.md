@@ -40,20 +40,20 @@ Rows are generated from the route files. EXISTS confirms an entry point. UNVERIF
 | app | page | `/app/train/plan/new` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | app | page | `/app/train/plan` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | app | page | `/app/trainer` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
-| app | page | `/business/directory` | ADMIN | D-MAP5, R-A8 | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
+| app | page | `/business/directory` | ADMIN | D-MAP5, R-A8 | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | PARTIAL | PARTIAL | UNVERIFIED | — | — | [Evidence](../EVIDENCE/marketplace-playwright.txt) |
 | app | page | `/business/gym` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | app | page | `/business/gym/promotion/[gymId]` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | app | page | `/business/inbox/[threadId]` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | app | page | `/business/inbox` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
-| app | page | `/business/login` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
+| app | page | `/business/login` | — | R-A1, R-A2, R-A7 | EXISTS | PARTIAL | PARTIAL | PASS | UNVERIFIED | UNVERIFIED | PARTIAL | UNVERIFIED | — | — | [Evidence](../EVIDENCE/R-A1/playwright.txt) |
 | app | page | `/business` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | app | page | `/business/training/[threadId]` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | app | page | `/business/training` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | app | page | `/design-system` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
-| app | page | `/gyms/[city]/[slug]` | Anonymous, CLIENT, TRAINER, NUTRITIONIST, STAFF, OWNER, ADMIN | D-DIR1, D-DIR2, D-MAP1, D-MAP5, D-M1, D-M2, D-3D1 | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
-| app | page | `/gyms/directory-request/[target]` | Anonymous, CLIENT, TRAINER, NUTRITIONIST, STAFF, OWNER, ADMIN | D-DIR1, D-DIR2, D-MAP1, D-MAP5, D-M1, D-M2, D-3D1 | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
-| app | page | `/gyms` | Anonymous, CLIENT, TRAINER, NUTRITIONIST, STAFF, OWNER, ADMIN | D-DIR1, D-DIR2, D-MAP1, D-MAP5, D-M1, D-M2, D-3D1 | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
-| app | page | `/login` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
+| app | page | `/gyms/[city]/[slug]` | Anonymous, CLIENT, TRAINER, NUTRITIONIST, STAFF, OWNER, ADMIN | D-DIR1, D-DIR2, D-MAP1, D-MAP5, D-M1, D-M2, D-3D1 | EXISTS | PARTIAL | PARTIAL | PARTIAL | PARTIAL | UNVERIFIED | PARTIAL | UNVERIFIED | Unqualified promotion and tour subqueries; Axe marker name on a generic role | Qualified outer key in the SQLite queries; Exposed named marker as an image or button | [Evidence](../EVIDENCE/marketplace-playwright.txt) |
+| app | page | `/gyms/directory-request/[target]` | Anonymous, CLIENT, TRAINER, NUTRITIONIST, STAFF, OWNER, ADMIN | D-MAP5, R-A8 | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | PARTIAL | PARTIAL | UNVERIFIED | — | — | [Evidence](../EVIDENCE/marketplace-playwright.txt) |
+| app | page | `/gyms` | Anonymous, CLIENT, TRAINER, NUTRITIONIST, STAFF, OWNER, ADMIN | D-DIR1, D-DIR2, D-MAP1, D-MAP5, D-M1, D-M2, D-3D1 | EXISTS | PARTIAL | PARTIAL | PARTIAL | PARTIAL | UNVERIFIED | PARTIAL | UNVERIFIED | Unqualified promotion and tour subqueries; Axe marker name on a generic role | Qualified outer key in the SQLite queries; Exposed named marker as an image or button | [Evidence](../EVIDENCE/marketplace-playwright.txt) |
+| app | page | `/login` | — | R-A1, R-A2, R-A7 | EXISTS | PARTIAL | PARTIAL | PASS | UNVERIFIED | UNVERIFIED | PARTIAL | UNVERIFIED | — | — | [Evidence](../EVIDENCE/R-A1/playwright.txt) |
 | app | page | `/` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | app | page | `/policy/[document]` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |
 | crm | api | `/api/demo-login` | — | — | EXISTS | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | UNVERIFIED | — | — | — |

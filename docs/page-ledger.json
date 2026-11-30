@@ -701,12 +701,14 @@
       "design": "UNVERIFIED",
       "a11y": "UNVERIFIED",
       "states": "UNVERIFIED",
-      "authz": "UNVERIFIED",
-      "deployed": "UNVERIFIED",
+      "authz": "PARTIAL",
+      "deployed": "PARTIAL",
       "recheck": "UNVERIFIED",
       "defectsFound": [],
       "defectsFixed": [],
-      "evidence": []
+      "evidence": [
+        "../EVIDENCE/marketplace-playwright.txt"
+      ]
     },
     {
       "surface": "app",
@@ -790,18 +792,24 @@
       "route": "/business/login",
       "file": "app/src/app/business/login/page.tsx",
       "roles": null,
-      "requirements": [],
+      "requirements": [
+        "R-A1",
+        "R-A2",
+        "R-A7"
+      ],
       "built": "EXISTS",
-      "data": "UNVERIFIED",
-      "design": "UNVERIFIED",
-      "a11y": "UNVERIFIED",
+      "data": "PARTIAL",
+      "design": "PARTIAL",
+      "a11y": "PASS",
       "states": "UNVERIFIED",
       "authz": "UNVERIFIED",
-      "deployed": "UNVERIFIED",
+      "deployed": "PARTIAL",
       "recheck": "UNVERIFIED",
       "defectsFound": [],
       "defectsFixed": [],
-      "evidence": []
+      "evidence": [
+        "../EVIDENCE/R-A1/playwright.txt"
+      ]
     },
     {
       "surface": "app",
@@ -903,16 +911,24 @@
         "D-3D1"
       ],
       "built": "EXISTS",
-      "data": "UNVERIFIED",
-      "design": "UNVERIFIED",
-      "a11y": "UNVERIFIED",
-      "states": "UNVERIFIED",
+      "data": "PARTIAL",
+      "design": "PARTIAL",
+      "a11y": "PARTIAL",
+      "states": "PARTIAL",
       "authz": "UNVERIFIED",
-      "deployed": "UNVERIFIED",
+      "deployed": "PARTIAL",
       "recheck": "UNVERIFIED",
-      "defectsFound": [],
-      "defectsFixed": [],
-      "evidence": []
+      "defectsFound": [
+        "Unqualified promotion and tour subqueries",
+        "Axe marker name on a generic role"
+      ],
+      "defectsFixed": [
+        "Qualified outer key in the SQLite queries",
+        "Exposed named marker as an image or button"
+      ],
+      "evidence": [
+        "../EVIDENCE/marketplace-playwright.txt"
+      ]
     },
     {
       "surface": "app",
@@ -929,25 +945,22 @@
         "ADMIN"
       ],
       "requirements": [
-        "D-DIR1",
-        "D-DIR2",
-        "D-MAP1",
         "D-MAP5",
-        "D-M1",
-        "D-M2",
-        "D-3D1"
+        "R-A8"
       ],
       "built": "EXISTS",
       "data": "UNVERIFIED",
       "design": "UNVERIFIED",
       "a11y": "UNVERIFIED",
       "states": "UNVERIFIED",
-      "authz": "UNVERIFIED",
-      "deployed": "UNVERIFIED",
+      "authz": "PARTIAL",
+      "deployed": "PARTIAL",
       "recheck": "UNVERIFIED",
       "defectsFound": [],
       "defectsFixed": [],
-      "evidence": []
+      "evidence": [
+        "../EVIDENCE/marketplace-playwright.txt"
+      ]
     },
     {
       "surface": "app",
@@ -973,16 +986,24 @@
         "D-3D1"
       ],
       "built": "EXISTS",
-      "data": "UNVERIFIED",
-      "design": "UNVERIFIED",
-      "a11y": "UNVERIFIED",
-      "states": "UNVERIFIED",
+      "data": "PARTIAL",
+      "design": "PARTIAL",
+      "a11y": "PARTIAL",
+      "states": "PARTIAL",
       "authz": "UNVERIFIED",
-      "deployed": "UNVERIFIED",
+      "deployed": "PARTIAL",
       "recheck": "UNVERIFIED",
-      "defectsFound": [],
-      "defectsFixed": [],
-      "evidence": []
+      "defectsFound": [
+        "Unqualified promotion and tour subqueries",
+        "Axe marker name on a generic role"
+      ],
+      "defectsFixed": [
+        "Qualified outer key in the SQLite queries",
+        "Exposed named marker as an image or button"
+      ],
+      "evidence": [
+        "../EVIDENCE/marketplace-playwright.txt"
+      ]
     },
     {
       "surface": "app",
@@ -990,18 +1011,24 @@
       "route": "/login",
       "file": "app/src/app/login/page.tsx",
       "roles": null,
-      "requirements": [],
+      "requirements": [
+        "R-A1",
+        "R-A2",
+        "R-A7"
+      ],
       "built": "EXISTS",
-      "data": "UNVERIFIED",
-      "design": "UNVERIFIED",
-      "a11y": "UNVERIFIED",
+      "data": "PARTIAL",
+      "design": "PARTIAL",
+      "a11y": "PASS",
       "states": "UNVERIFIED",
       "authz": "UNVERIFIED",
-      "deployed": "UNVERIFIED",
+      "deployed": "PARTIAL",
       "recheck": "UNVERIFIED",
       "defectsFound": [],
       "defectsFixed": [],
-      "evidence": []
+      "evidence": [
+        "../EVIDENCE/R-A1/playwright.txt"
+      ]
     },
     {
       "surface": "app",

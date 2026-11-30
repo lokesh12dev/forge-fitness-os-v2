@@ -1,0 +1,2 @@
+  ✓  3 tests/v4-marketplace.spec.ts:108:3 › v4 marketplace › blocked tiles and denied location preserve a navigable marketplace (2.1s)
+  9 passed (1.7m)

@@ -20,6 +20,8 @@ jobs:
         run: node scripts/check-secrets.mjs
       - name: Check Copy Budget
         run: node scripts/check-copy.mjs
+      - name: Test quality gates with failing fixtures
+        run: node --test scripts/quality-gates.test.mjs
       - name: Verify source data and map evidence
         run: |
           node scripts/build-directory-seed.mjs --check

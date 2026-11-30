@@ -1,0 +1,10 @@
+✔ the dependency gate rejects an AI package even without an import (337.463375ms)
+✔ the public copy gate rejects unfinished labels and bare hash links (420.465125ms)
+ℹ tests 2
+ℹ suites 0
+ℹ pass 2
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 971.270375
