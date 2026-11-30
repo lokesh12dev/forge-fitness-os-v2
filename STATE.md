@@ -1,14 +1,16 @@
 # Execution state
 
 - Branch: `feat/phase-3-chat`. Integration branch remains at Phase 2.
-- Current checkpoint: the first human-first increment is committed and
-  verified locally. Vercel reports the protected feature preview Ready.
+- Current checkpoint: the five-item follow-up passed all local acceptance
+  checks. The protected Vercel feature preview still uses the earlier build.
 - Implemented: business credentials and TOTP enforcement, private coaching
   text and meal confirmation, per-date workout planning, verified gym
   discovery and pay-at-gym booking with check-in and reviews.
-- Next engineering work: complete private photo/video review, the shared
-  PostgreSQL cutover, marketplace payments and promotion, and the consent
-  and scheduling features of 1:1 training.
+- Five-item follow-up: ingredient-based meal analysis, four original MP4
+  demos, direct dated workout creation, GLB tour upload and review, paid
+  promotion verification, and 1:1 trainer invitation and workout assignment.
+- Next engineering work: live Razorpay acceptance, directory map and radius queries, private photo/video review, PostgreSQL cutover, and broader intake
+  and consent scopes for personal training.
 - The cloud preview renders both sign-in screens and gym discovery. Its
   temporary SQLite storage did not sustain the guest session across routes.
   A durable preview database and production gates remain open.

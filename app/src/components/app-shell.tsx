@@ -35,7 +35,7 @@ export type ActiveWorkoutRef = {
 function resolvePageTitle(pathname: string): string {
   if (pathname === "/app") return "Today";
   if (pathname.startsWith("/app/train/") && pathname.endsWith("/summary")) return "Summary";
-  if (pathname === "/app/train/plan") return "Train";
+  if (pathname.startsWith("/app/train/plan")) return "Train";
   if (pathname.startsWith("/app/train/")) return "Workout";
   if (pathname.startsWith("/app/train")) return "Train";
   if (pathname.startsWith("/app/programs")) return "Programs";
@@ -88,7 +88,7 @@ export function AppShell({
   }, [pathname, user.id, user.isDemo]);
 
   const isActiveSessionScreen =
-    pathname.startsWith("/app/train/") && pathname !== "/app/train/plan" && !pathname.endsWith("/summary");
+    pathname.startsWith("/app/train/") && !pathname.startsWith("/app/train/plan") && !pathname.endsWith("/summary");
 
   useEffect(() => {
     const html = document.documentElement;

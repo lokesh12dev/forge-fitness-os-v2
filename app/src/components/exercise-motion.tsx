@@ -1,7 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
-import { Camera, Dumbbell, Pause, Play } from "lucide-react";
+import { useEffect, useState } from "react";
+import { Camera, Dumbbell, Play } from "lucide-react";
 import { getExerciseMediaUrls } from "@/lib/media-url";
 import { cn } from "@/lib/utils";
 
@@ -12,7 +12,6 @@ export function ExerciseMotionDemo({
   showingOwn = false,
   onToggleOwn,
   size = "sm",
-  interactive = false,
   className,
 }: {
   openGymId?: string;
@@ -29,32 +28,15 @@ export function ExerciseMotionDemo({
   interactive?: boolean;
   className?: string;
 }) {
-  const videoRef = useRef<HTMLVideoElement | null>(null);
-  const [playing, setPlaying] = useState(true);
   const [clipFailed, setClipFailed] = useState(false);
   const [stillFailed, setStillFailed] = useState(false);
 
   useEffect(() => {
-    setPlaying(true);
     setClipFailed(false);
     setStillFailed(false);
-  }, [openGymId]);
+  }, [openGymId, name]);
 
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return;
-    if (playing) {
-      el.muted = true;
-      el.defaultMuted = true;
-      el.setAttribute("muted", "");
-      const p = el.play?.();
-      if (p && typeof p.catch === "function") p.catch(() => {});
-    } else {
-      el.pause?.();
-    }
-  }, [playing, openGymId]);
-
-  const { clipUrl: clipSrc, stillUrl: stillSrc } = getExerciseMediaUrls(openGymId);
+  const { clipUrl: clipSrc, stillUrl: stillSrc } = getExerciseMediaUrls(openGymId, name);
 
   // User-uploaded custom photo/video override
   if (customMedia && showingOwn) {
@@ -69,7 +51,6 @@ export function ExerciseMotionDemo({
         {customMedia.kind === "video" ? (
           <video
             src={customMedia.dataUrl}
-            autoPlay={size === "lg"}
             loop
             muted
             playsInline
@@ -130,97 +111,39 @@ export function ExerciseMotionDemo({
     );
   }
 
-  // Full detail stage: OpenGym white-card animated MP4 video with tap to pause / tap to play
-  const showVideo = Boolean(clipSrc && !clipFailed && playing);
-  const showStill = Boolean(stillSrc && !stillFailed && (!clipSrc || clipFailed || !playing));
-
-  const canToggle = interactive && Boolean(clipSrc && !clipFailed);
-  const handleTogglePlay = () => {
-    if (!canToggle) return;
-    if (clipFailed && stillFailed) {
-      setClipFailed(false);
-      setStillFailed(false);
-      setPlaying(true);
-      return;
-    }
-    setPlaying((p) => !p);
-  };
-
   return (
-    <div
-      onClick={canToggle ? handleTogglePlay : undefined}
-      role={canToggle ? "button" : undefined}
-      tabIndex={canToggle ? 0 : undefined}
-      onKeyDown={
-        canToggle
-          ? (e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                handleTogglePlay();
-              }
-            }
-          : undefined
-      }
-      aria-label={
-        canToggle
-          ? `${name ?? "Exercise"} animation (${playing ? "tap to pause" : "tap to play"})`
-          : undefined
-      }
-      className={cn(
-        "relative flex h-[240px] w-full items-center justify-center select-none overflow-hidden rounded-[var(--radius-card)] bg-white sm:h-[280px]",
-        canToggle && "cursor-pointer",
-        !showVideo && !showStill && "bg-surface-raised",
-        className,
-      )}
-    >
-      {showVideo && clipSrc ? (
+    <div className={cn(
+      "relative flex aspect-video w-full items-center justify-center overflow-hidden rounded-[var(--radius-card)] bg-surface-raised",
+      className,
+    )}>
+      {clipSrc && !clipFailed ? (
         <video
-          ref={videoRef}
+          key={clipSrc}
           src={clipSrc}
           poster={stillSrc && !stillFailed ? stillSrc : undefined}
-          autoPlay
-          muted
+          controls
+          preload="metadata"
           loop
+          muted
           playsInline
-          disablePictureInPicture
-          aria-label={name ?? "Exercise animation"}
+          aria-label={name ? name + " video demonstration" : "Exercise video demonstration"}
           onError={() => setClipFailed(true)}
-          className="h-full w-full bg-white object-contain"
+          className="h-full w-full object-contain"
         />
-      ) : showStill && stillSrc ? (
-        <img
-          src={stillSrc}
-          alt={name ?? "Exercise demonstration"}
-          decoding="async"
-          draggable={false}
-          onError={() => setStillFailed(true)}
-          className="h-full w-full bg-white object-contain"
-        />
+      ) : stillSrc && !stillFailed ? (
+        <img src={stillSrc} alt={name ?? "Exercise demonstration"} decoding="async"
+          onError={() => setStillFailed(true)} className="h-full w-full object-contain" />
       ) : (
-        <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-mist">
-          <Dumbbell className="size-9 opacity-60" />
-          <span className="text-xs">Video soon</span>
+        <div className="flex flex-col items-center gap-2 text-fg-secondary">
+          <Dumbbell className="size-8" aria-hidden="true" />
+          <span>Video unavailable</span>
         </div>
       )}
-
       {customMedia && onToggleOwn && (
-        <button
-          type="button"
-          onClick={(e) => {
-            e.stopPropagation();
-            onToggleOwn();
-          }}
-          className="absolute right-3 top-3 inline-flex items-center gap-1.5 rounded-full bg-black/65 px-3 py-1.5 text-[11px] font-medium text-white backdrop-blur-sm hover:bg-black/85"
-        >
-          <Camera className="size-3" /> Yours
+        <button type="button" onClick={onToggleOwn}
+          className="absolute right-3 top-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-surface px-3 text-fg">
+          <Camera className="size-4" aria-hidden="true" /> Your media
         </button>
-      )}
-
-      {canToggle && (
-        <span className="pointer-events-none absolute bottom-2.5 right-2.5 inline-flex items-center gap-1.5 rounded-full bg-[#4B5058]/85 px-3.5 py-1.5 text-[12px] font-medium text-white shadow-sm backdrop-blur-md">
-          {playing ? <Pause className="size-3 fill-current" /> : <Play className="size-3 fill-current" />}
-          <span>{playing ? "tap to pause" : "tap to play"}</span>
-        </span>
       )}
     </div>
   );

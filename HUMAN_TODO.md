@@ -24,18 +24,17 @@
    until an approved origin can be configured.
 2. Supply private storage and a video provider for meal photos and form
    clips, with retention policies and a scanning service. The shared video
-   review, owner media upload, 360 tours and approved clip pipeline still
-   require implementation. Owners must provide the rights-cleared tours.
+   review, 360 panoramas and the approved clip pipeline still require
+   implementation. Owners can now upload their rights-cleared GLB tours.
 3. Obtain legal review for DPDP, minors, grievance handling, terms, refunds,
    staff information, and advertising disclosure. Publish the approved
    policies and grievance contact before admitting real members.
 
 ## Integrations and release checks
 
-1. Supply Razorpay test credentials and webhook secret before integrating
-   subscriptions and payments. Confirm INR pricing, GST invoicing, refund
-   policies and campaign approval roles with the business. Day passes in the
-   current slice are reserved online and paid onsite.
+1. Provide Razorpay merchant credentials and a webhook secret to enable paid
+   promotions. Confirm INR pricing, GST invoicing, refund
+   policies and campaign approval roles with the business. Day passes are reserved online and paid onsite. Recurring billing and online day-pass payments remain separate work.
 2. Provision approved map data and tile credentials for embedded discovery.
    Select providers for realtime chat, email, web push, queue processing,
    storage and operational telemetry. Keep service credentials scoped to each

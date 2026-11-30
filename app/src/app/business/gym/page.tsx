@@ -1,13 +1,16 @@
+import { GymTour } from "@/components/gym-tour";
 import Link from "next/link";
 import { desc, eq, isNull, sql } from "drizzle-orm";
 import { db, schema } from "@/db";
 import { requireBusinessActor } from "@/lib/business-auth";
 import { formatPrice, formatVisit } from "@/lib/marketplace";
 import { Button, Input } from "@/components/ui";
-import { addVisitSlot, checkInVisit, saveGymListing, verifyGymListing } from "./actions";
+import { addVisitSlot, checkInVisit, saveGymListing, uploadGymTour, verifyGymListing } from "./actions";
 
 const messages = new Map([
   ["saved", "Listing submitted for review."], ["verified", "Listing published."],
+  ["tour-invalid", "Choose a self-contained GLB model under 700 KB and confirm publishing rights."],
+  ["tour-saved", "Tour uploaded for review."],
   ["slot", "Visit time added."], ["checked-in", "Visitor checked in."], ["invalid", "Check the details and try again."],
 ]);
 
@@ -19,6 +22,9 @@ export default async function BusinessGymPage({ searchParams }: { searchParams: 
   const listings = isOwner || isAdmin ? await db.select().from(schema.gymListings)
     .where(isOwner ? eq(schema.gymListings.ownerId, actor.id) : isNull(schema.gymListings.verifiedAt))
     .orderBy(desc(schema.gymListings.updatedAt)).limit(30) : [];
+  const tours = listings.length ? await db.all<{ gymId: string }>(sql`SELECT gym_id AS gymId FROM gym_tours
+    WHERE gym_id IN (${sql.join(listings.map((gym) => sql`${gym.id}`), sql`,`)})`) : [];
+  const tourIds = new Set(tours.map(({ gymId }) => gymId));
   const visits = isOwner ? await db.all<{ id: string; gym: string; name: string; startsAt: number }>(sql`
     SELECT visit.id, gym.name AS gym, users.name, slot.starts_at AS startsAt
     FROM gym_visits visit JOIN gym_visit_slots slot ON slot.id = visit.slot_id
@@ -38,12 +44,14 @@ export default async function BusinessGymPage({ searchParams }: { searchParams: 
         <section key={gym.id} className="space-y-3 rounded-[var(--radius-card)] bg-surface p-4">
           <h2 className="text-[length:var(--font-heading-size)] font-semibold">{gym.name}</h2>
           <p>{gym.address} · {formatPrice(gym.pricePaise)}</p>
+          {tourIds.has(gym.id) && <GymTour gymId={gym.id} />}
           {isAdmin ? (
             <form action={verifyGymListing} className="space-y-3">
               <p className="whitespace-pre-wrap break-words">{gym.description}</p>
               <p className="break-words">{gym.ambience}</p>
               <p className="whitespace-pre-wrap break-words">{gym.staff}</p>
               {gym.whatsapp && <p>WhatsApp +{gym.whatsapp}</p>}
+              {gym.latitude !== null && <p>Map pin · {gym.latitude}, {gym.longitude}</p>}
               <p className="text-fg-secondary">Confirm registration, address, and contact details before publishing.</p>
               <input type="hidden" name="gym" value={gym.id} />
               <input type="hidden" name="updatedAt" value={gym.updatedAt} />
@@ -54,6 +62,19 @@ export default async function BusinessGymPage({ searchParams }: { searchParams: 
               <p className="text-fg-secondary">{gym.verifiedAt ? "Published" : "Awaiting review"}</p>
               {gym.verifiedAt && <Link href={`/gyms/${gym.city}/${gym.slug}`}
                 className="inline-flex min-h-11 items-center text-accent-text">View listing</Link>}
+              <Link href={`/business/gym/promotion/${gym.id}`} className="inline-flex min-h-11 items-center text-accent-text">Promote listing</Link>
+              <details>
+                <summary className="min-h-11 cursor-pointer text-accent-text">Upload 3D tour</summary>
+                <form action={uploadGymTour} className="space-y-3">
+                  <input type="hidden" name="gym" value={gym.id} />
+                  <Input name="tour" label="GLB model without textures, up to 700 KB" type="file" accept=".glb" required />
+                  <label className="flex min-h-11 items-center gap-2">
+                    <input name="rights" type="checkbox" required />
+                    I have permission to publish this model.
+                  </label>
+                  <Button type="submit">Upload for review</Button>
+                </form>
+              </details>
               <details>
                 <summary className="min-h-11 cursor-pointer text-accent-text">Edit listing</summary>
                 <ListingForm gym={gym} fieldClass={fieldClass} />
@@ -111,6 +132,10 @@ function ListingForm({ gym, fieldClass }: { gym?: typeof schema.gymListings.$inf
       )}
       <Input name="name" label="Name" defaultValue={gym?.name} maxLength={100} required />
       <Input name="address" label="Address" defaultValue={gym?.address} maxLength={240} required />
+      <div className="grid grid-cols-2 gap-2">
+        <Input name="latitude" label="Latitude (optional)" type="number" min={-85} max={85} step="any" defaultValue={gym?.latitude ?? ""} />
+        <Input name="longitude" label="Longitude (optional)" type="number" min={-180} max={180} step="any" defaultValue={gym?.longitude ?? ""} />
+      </div>
       <Input name="ambience" label="Ambience" defaultValue={gym?.ambience} maxLength={240} required />
       <Input name="price" label="Day pass price (₹)" type="number" step="0.01" min="0"
         max="999999.99" defaultValue={gym ? gym.pricePaise / 100 : undefined} required />

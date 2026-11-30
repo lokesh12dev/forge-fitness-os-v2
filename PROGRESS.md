@@ -69,3 +69,33 @@ authenticated pages and production traffic remain unmeasured.
   Drizzle tooling dependency chain and four high entries in the CRM Prisma
   dependency chain. npm offered major dependency changes. Those upgrades
   and their compatibility checks remain open.
+
+## Five-item acceptance follow-up — 30 November 2026
+
+The expanded local journey covers distinct client and business sessions,
+trainer sign-in, owner and admin authenticator checks, manual and coach meal
+confirmation, date-specific custom workouts, logged sets, and gym discovery
+through a checked-in visitor review. It also exercises trainer invitations
+and client acceptance, individualized prescriptions, calendar adoption,
+and access revocation. Marketplace cases cover GLB upload and review,
+interactive rotation, owner-supplied map pins, price/tour filtering, verified-spend ranking, and
+rejection of test and expired campaigns from sponsored results.
+
+The payment integration uses Razorpay hosted Payment Links and verifies
+successful events against the expected provider ID, campaign reference,
+currency and amount. Local tests use signed fixtures and do not use external
+checkout. A live merchant account and credentials are required for live
+activation. [Razorpay payment link events](https://razorpay.com/docs/webhooks/payment-links)
+
+- `cd app && FORGE_E2E_PORT=3103 FORGE_CAPTURE_DESIGN=1 bash scripts/verify-human-first.sh --all`
+  passed on the final build. 267 athlete unit tests, 9 Playwright tests and
+  104 contrast pairs passed. ESLint reported zero errors and 77 legacy
+  warnings. Next.js production build and type checking passed.
+- The expanded Chromium run played the original bench press video from
+  Exercise Library, confirmed signed webhook replay idempotency, observed
+  sponsored ordering, and rotated the published 3D model. Local preview
+  smoke checks separately verified client password sign-in and business
+  route isolation, the live OpenStreetMap embed mounting, and interactive
+  3D on the sample listing.
+- The No-AI, copy and secret gates passed. Browser sign-in and payments used
+  synthetic accounts and local payment fixtures.

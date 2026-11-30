@@ -40,15 +40,30 @@ revocation, offline text delivery, replay, meal confirmation, owner
 submission, separate admin publishing, day-pass reservation, calendar
 access, check-in, reviews and launching a saved-day workout.
 
+## Five-item follow-up
+
+| Requested | Current implementation |
+| --- | --- |
+| Separate client and business logins | Existing client entry and business entry verified with distinct sessions, trainer credentials, and owner/admin authenticator enrollment and verification. |
+| Food analysis, exercise demos, dated workouts and tracking | Catalog-based multi-ingredient nutrition estimates with confirmation. Four original illustrated videos, anatomy detail, direct dated workout creation, and existing set tracking. |
+| Gym listings and paid promotion | Search with price and tour filters, map pins on detail pages, directions, and explicit sponsored placement. Confirmed live spend determines sponsored order. Razorpay test records and expired campaigns are excluded. |
+| Gym details and 3D | Clickable detail pages with day-pass prices, ambience, staff details and verified reviews. Bookings include capacity, check-in and calendar export. Owners can upload a GLB, with admin publication and public interactive 3D mode. |
+| Individual training | A trainer invites an account, the client accepts, and the trainer assigns dated sessions with exercise targets and notes. The client can train, save the assignment to their calendar, or end the coaching relationship. |
+
+Live payment credentials and rights-cleared gym models are deployment inputs.
+The existing protected Vercel preview is from the earlier increment. See the
+local verification log for the latest build and edge-case checks.
+[Open the updated local sample gym](http://127.0.0.1:3104/gyms/hyderabad/forge-demo-studio).
+
 ## Remaining work
 
 - Migrate active identities and records to unified PostgreSQL/PostGIS and
   complete the production auth, logging and moderation controls.
-- Implement first-class client consent, trainer onboarding and 1:1 plans,
-  private meal-photo and form-video review, richer chat and push delivery.
-- Implement map search and filters, 3D/360 media, sponsored placement,
-  online payments, GST invoices, owner analytics, QR visit check-in, and
-  the approved WhatsApp reminder integration.
+- Add richer consent scopes and trainer intake, private meal-photo and
+  form-video review, richer chat and push delivery.
+- Add a directory map with multiple pins and radius queries. Add textured
+  3D/360 media, online booking payments, GST invoices, owner analytics,
+  QR visit check-in, and the approved WhatsApp reminder integration.
 - Establish exercise and nutrition data provenance, complete the media
   pipeline, and finish the legal and production acceptance gates.
 - Provision a durable Vercel integration preview after the remaining release

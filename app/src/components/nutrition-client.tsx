@@ -424,6 +424,8 @@ export function NutritionClient(props: Props) {
             </Button>
           </div>
 
+          <Link href="/app/nutrition/analyze" className="inline-flex min-h-11 items-center text-accent-text">Analyze a meal</Link>
+
           <ListGroup title={`Foods (${filteredFoods.length})`}>
             {filteredFoods.map((food) => (
               <ListRow

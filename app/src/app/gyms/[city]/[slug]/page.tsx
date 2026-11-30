@@ -1,3 +1,5 @@
+import { GymLocationMap } from "@/components/gym-location-map";
+import { GymTour } from "@/components/gym-tour";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -28,7 +30,7 @@ export default async function GymDetailPage({ params }: Props) {
   const { city, slug } = await params;
   const gym = await loadGym(city, slug);
   if (!gym) notFound();
-  const [user, visits, reviews] = await Promise.all([
+  const [user, visits, reviews, tours] = await Promise.all([
     getCurrentUser(),
     db.all<{ id: string; startsAt: number; pricePaise: number; remaining: number }>(sql`
       SELECT slot.id, slot.starts_at AS startsAt, slot.price_paise AS pricePaise,
@@ -37,10 +39,12 @@ export default async function GymDetailPage({ params }: Props) {
       ORDER BY slot.starts_at LIMIT 20`),
     db.all<{ id: string; rating: number; review: string }>(sql`
       SELECT id, rating, review FROM gym_reviews WHERE gym_id = ${gym.id} ORDER BY created_at DESC LIMIT 20`),
+    db.all(sql`SELECT gym_id FROM gym_tours WHERE gym_id = ${gym.id}`),
   ]);
   const mapLink = new URL("https://www.google.com/maps/dir/");
   mapLink.searchParams.set("api", "1");
-  mapLink.searchParams.set("destination", gym.address);
+  mapLink.searchParams.set("destination", gym.latitude !== null && gym.longitude !== null
+    ? `${gym.latitude},${gym.longitude}` : gym.address);
   const jsonLd = JSON.stringify({
     "@context": "https://schema.org",
     "@type": "ExerciseGym",
@@ -59,6 +63,7 @@ export default async function GymDetailPage({ params }: Props) {
         <p className="text-fg-secondary">{gym.address}</p>
         <p>Day pass from {formatPrice(gym.pricePaise)}</p>
       </header>
+      {tours.length > 0 && <GymTour gymId={gym.id} />}
       <section className="space-y-2" aria-label="Overview">
         <p className="whitespace-pre-wrap break-words">{gym.description}</p>
         <p className="text-fg-secondary">{gym.ambience}</p>
@@ -66,6 +71,7 @@ export default async function GymDetailPage({ params }: Props) {
         {gym.whatsapp && <a className="inline-flex min-h-11 items-center text-accent-text"
           href={`https://wa.me/${gym.whatsapp}?text=${encodeURIComponent("Hi, I found your gym on FORGE.")}`}>Message on WhatsApp</a>}
       </section>
+      {gym.latitude !== null && gym.longitude !== null && <GymLocationMap latitude={gym.latitude} longitude={gym.longitude} />}
       <section className="space-y-3" aria-labelledby="visit-heading">
         <h2 id="visit-heading" className="text-[length:var(--font-heading-size)] font-semibold">Day passes</h2>
         {visits.some((visit) => visit.remaining > 0) ? (!user || user.isDemo ? (

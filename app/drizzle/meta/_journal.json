@@ -29,6 +29,20 @@
       "when": 1796017312423,
       "tag": "0003_nostalgic_glorian",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "6",
+      "when": 1796022536832,
+      "tag": "0004_tidy_grey_gargoyle",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "6",
+      "when": 1796025846264,
+      "tag": "0005_petite_skullbuster",
+      "breakpoints": true
     }
   ]
 }

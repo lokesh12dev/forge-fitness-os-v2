@@ -40,6 +40,7 @@ export default async function TrainingDayPage({ searchParams }: {
         </div>
         <Button type="submit">Save</Button>
       </form>
+      <Link href="/app/train/plan/new" className="inline-flex min-h-11 items-center text-accent-text">Create workout for a date</Link>
       <Link href="/app/programs" className="inline-flex min-h-11 items-center text-accent-text">Create or edit routines</Link>
     </div>
   );

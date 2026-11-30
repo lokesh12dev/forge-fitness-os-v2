@@ -27,3 +27,11 @@
   check-in and reviews from checked-in visitors.
 - Removed the simulated meal scanner, misleading clip submission and default
   exercise-media feed pending licensed content.
+
+### Five-item follow-up
+
+- Added a multi-ingredient meal analyzer and four original exercise videos.
+- Added direct creation of dated workouts and client-approved 1:1 training
+  invites, assignments and calendar adoption.
+- Added price and tour filters, owner-uploaded GLB tours with admin review,
+  and confirmed-spend sponsored ranking with Razorpay integration.

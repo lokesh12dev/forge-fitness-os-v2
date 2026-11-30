@@ -14,6 +14,7 @@ export default async function CoachInbox() {
       <ChatInbox threads={threads} base="/business/inbox"
         empty={coach ? "Assigned clients appear here." : "No coaching conversations for this role."} />
       {(actor.role === "OWNER" || actor.role === "ADMIN") && <Link href="/business/gym" className="inline-flex min-h-11 items-center text-accent-text">Gym listings</Link>}
+      {actor.role === "TRAINER" && <Link href="/business/training" className="inline-flex min-h-11 items-center text-accent-text">Personal training</Link>}
       <form action={signOut}><Button type="submit" variant="secondary">Sign out</Button></form>
     </main>
   );

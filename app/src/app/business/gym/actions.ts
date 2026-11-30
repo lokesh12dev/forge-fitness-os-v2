@@ -5,20 +5,28 @@ import { and, eq, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db, schema } from "@/db";
+import { MAX_TOUR_BYTES, validGymTour } from "@/lib/gym-tour";
 import { requireBusinessActor } from "@/lib/business-auth";
 
 const slug = z.string().trim().toLowerCase().min(2).max(60).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const price = z.string().trim().regex(/^\d{1,6}(?:\.\d{1,2})?$/).transform((value) => Math.round(Number(value) * 100));
+const coordinate = (limit: number) => z.union([
+  z.literal("").transform(() => null),
+  z.string().trim().regex(/^-?\d+(?:\.\d{1,7})?$/).transform(Number)
+    .pipe(z.number().min(-limit).max(limit)),
+]);
 const listingInput = z.object({
   id: z.union([z.literal(""), z.uuid()]),
   city: slug, slug, price,
   name: z.string().trim().min(2).max(100),
   address: z.string().trim().min(5).max(240),
+  latitude: coordinate(85),
+  longitude: coordinate(180),
   description: z.string().trim().min(10).max(1500),
   ambience: z.string().trim().min(3).max(240),
   staff: z.string().trim().min(3).max(1000),
   whatsapp: z.string().trim().regex(/^(?:[1-9][0-9]{7,14})?$/),
-});
+}).refine(({ latitude, longitude }) => (latitude === null) === (longitude === null));
 
 async function authorized(role: "ADMIN" | "OWNER") {
   const actor = await requireBusinessActor();
@@ -40,6 +48,7 @@ export async function saveGymListing(form: FormData) {
   };
   const result = id
     ? await db.run(sql`UPDATE gym_listings SET name = ${values.name}, address = ${values.address},
+        latitude = ${values.latitude}, longitude = ${values.longitude},
         description = ${values.description}, ambience = ${values.ambience}, staff = ${values.staff},
         whatsapp = ${values.whatsapp}, price_paise = ${price}, updated_at = ${values.updatedAt}, verified_at = NULL
       WHERE id = ${id} AND owner_id = ${actor.id}`)
@@ -92,4 +101,27 @@ export async function checkInVisit(form: FormData) {
           AND slot.starts_at BETWEEN ${now - 3_600_000 * 12} AND ${now + 3_600_000})
   `);
   redirect("/business/gym?result=" + (rowsAffected ? "checked-in" : "invalid"));
+}
+
+export async function uploadGymTour(form: FormData) {
+  const actor = await authorized("OWNER");
+  const id = z.uuid().safeParse(form.get("gym"));
+  const file = form.get("tour");
+  if (!id.success || !(file instanceof File) || file.size > MAX_TOUR_BYTES || !form.get("rights")) {
+    redirect("/business/gym?result=tour-invalid");
+  }
+  const asset = Buffer.from(await file.arrayBuffer());
+  if (!validGymTour(asset)) redirect("/business/gym?result=tour-invalid");
+  const [gym] = await db.select({ id: schema.gymListings.id }).from(schema.gymListings).where(and(
+    eq(schema.gymListings.id, id.data), eq(schema.gymListings.ownerId, actor.id),
+  )).limit(1);
+  if (!gym) redirect("/business/gym");
+  const now = Date.now();
+  // Withdrawal from public review and the replace run in one write transaction.
+  await db.batch([
+    db.update(schema.gymListings).set({ updatedAt: now, verifiedAt: null }).where(eq(schema.gymListings.id, gym.id)),
+    db.insert(schema.gymTours).values({ gymId: gym.id, asset, uploadedAt: now, uploadedBy: actor.id })
+      .onConflictDoUpdate({ target: schema.gymTours.gymId, set: { asset, uploadedAt: now, uploadedBy: actor.id } }),
+  ]);
+  redirect("/business/gym?result=tour-saved");
 }

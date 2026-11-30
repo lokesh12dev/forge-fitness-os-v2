@@ -76,3 +76,27 @@ Use preview storage scoped to the branch. For a disposable feature preview,
 `FORGE_ISOLATED_PREVIEW=1` selects instance-local SQLite and rejects use in the
 production environment. Use test details in that preview. A durable preview
 requires a separately provisioned hosted database and migrations. [Vercel environments](https://vercel.com/docs/deployments/environments)
+
+## Five-item follow-up
+
+- Find the food estimator in **Eat → Add → Analyze a meal**. It uses chosen
+  foods and weights. **Log meal** saves the estimate.
+- Open **Train → Edit → Create workout for a date** to select up to four
+  exercises and save sets, reps and rest. The existing logger records each set.
+- Bench press, back squat, conventional deadlift and push-up have original
+  illustrated MP4 demos in the exercise detail. Other movements use the configured
+  licensed-media origin where available.
+- Trainers open **Business inbox → Personal training** and invite an existing
+  member by email. The member accepts from **Chat**. A trainer may then
+  assign a date, exercise selection and notes. Members can start or add the
+  workout to their calendar, and can end coaching access themselves.
+- An owner can upload a self-contained untextured GLB under 700 KiB from
+  **Gym listings → Upload 3D tour**. The admin previews it and publishes the
+  listing. Visitors open **View 3D tour** and can orbit and zoom. Add latitude
+  and longitude to show a map pin on the detail page.
+- Configure `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` and
+  `RAZORPAY_WEBHOOK_SECRET` in the environment. In Razorpay, subscribe to
+  `payment_link.paid` at `/api/gyms/promotions/webhook` with the matching
+  secret. Test-mode payments are stored and identified as test campaigns.
+  Configure a verified live merchant and confirm a complete live payment
+  lifecycle before enabling paid promotion for customers.

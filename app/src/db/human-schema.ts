@@ -53,3 +53,23 @@ export const coachingMessages = sqliteTable("coaching_messages", {
   index("coaching_message_rate_idx").on(table.senderId, table.createdAt),
   uniqueIndex("coaching_send_key_idx").on(table.threadId, table.senderId, table.sendKey),
 ]);
+
+export const coachingInvites = sqliteTable("coaching_invites", {
+  id: text("id").primaryKey(),
+  coachId: text("coach_id").notNull().references(() => businessAccounts.userId, { onDelete: "cascade" }),
+  clientId: text("client_id").notNull().references(() => users.id, { onDelete: "cascade" }),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [
+  index("coaching_invites_client_idx").on(table.clientId),
+  uniqueIndex("coaching_invite_pair_idx").on(table.coachId, table.clientId),
+]);
+
+export const coachingWorkouts = sqliteTable("coaching_workouts", {
+  id: text("id").primaryKey(),
+  threadId: text("thread_id").notNull().references(() => coachingThreads.id, { onDelete: "cascade" }),
+  date: text("date").notNull(),
+  name: text("name").notNull(),
+  notes: text("notes").notNull(),
+  exerciseJson: text("exercise_json").notNull(),
+  createdAt: integer("created_at").notNull(),
+}, (table) => [uniqueIndex("coaching_workouts_date_idx").on(table.threadId, table.date)]);

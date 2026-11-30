@@ -5,6 +5,7 @@ const isProd = process.env.NODE_ENV === "production";
 const cspDirectives = [
   "default-src 'self'",
   "base-uri 'self'",
+  "frame-src https://www.openstreetmap.org",
   "frame-ancestors 'none'",
   "object-src 'none'",
   "img-src 'self' data: blob: https:",

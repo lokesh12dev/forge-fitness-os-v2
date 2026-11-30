@@ -1,8 +1,9 @@
-import { randomUUID } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { expect, test, type APIResponse, type BrowserContext, type Page } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import SQLite from "better-sqlite3";
+import { gymModel } from "./fixtures/gym-model";
 import { computeTotpCode } from "../../packages/auth/src/mfa";
 
 const dbUrl = process.env.FORGE_DATABASE_URL;
@@ -58,7 +59,7 @@ test("human-first flows verify access, coaching, workout planning and gym visits
   try {
     const athlete = await register(client, "Athlete");
     const trainer = await register(coach, "Trainer");
-    await register(stranger, "Stranger");
+    const invitedClient = await register(stranger, "Stranger");
     const businessOwner = await register(owner, "Owner");
     db.prepare("INSERT INTO business_accounts (user_id, role) VALUES (?, 'TRAINER'), (?, 'OWNER')")
       .run(trainer.id, businessOwner.id);
@@ -128,6 +129,60 @@ test("human-first flows verify access, coaching, workout planning and gym visits
     expect(db.prepare("SELECT calories, source FROM nutrition_logs WHERE user_id = ?").all(athlete.id))
       .toEqual([{ calories: 74, source: "coach" }]);
 
+    await trainerPage.goto("/business/training");
+    await trainerPage.getByLabel("Client’s FORGE email").fill(invitedClient.email);
+    await trainerPage.getByRole("button", { name: "Invite", exact: true }).click();
+    await expect(trainerPage.getByText("An invite appears in Chat", { exact: false })).toBeVisible();
+    const otherPage = await stranger.newPage();
+    await otherPage.goto("/app/chat");
+    await otherPage.getByRole("button", { name: "Accept invite" }).click();
+    await expect(otherPage.getByRole("heading", { name: "Trainer" })).toBeVisible();
+    const newThread = (await otherPage.url()).split("/").at(-1)!;
+    expect((await client.request.get(`/app/chat/${newThread}/workouts`)).status()).toBe(404);
+    await trainerPage.goto(`/business/training/${newThread}`);
+    await trainerPage.getByLabel("Workout name").fill("Personal Push Session");
+    await trainerPage.getByLabel("Coaching notes").fill("Prioritize a controlled tempo.");
+    await trainerPage.locator('select[name="exercise-0"]').selectOption("ex-push-up");
+    await trainerPage.getByRole("button", { name: "Assign workout" }).click();
+    await expect(trainerPage.getByText("Workout assigned.")).toBeVisible();
+    await captureDesign(trainerPage, "personal-training");
+    await otherPage.getByRole("link", { name: "Coach workouts" }).click();
+    await expect(otherPage.getByText("Prioritize a controlled tempo.")).toBeVisible();
+    await otherPage.getByRole("button", { name: "Add to calendar" }).click();
+    await expect(otherPage.getByText("Added to your workout calendar.")).toBeVisible();
+    await otherPage.goto("/app");
+    await expect(otherPage.getByRole("heading", { name: "Personal Push Session" })).toBeVisible();
+    await otherPage.getByRole("button", { name: "Start", exact: true }).click();
+    await expect(otherPage).toHaveURL(/\/app\/train\/wk_/);
+    expect(db.prepare("SELECT name FROM workouts WHERE user_id = ?").get(invitedClient.id))
+      .toEqual({ name: "Personal Push Session" });
+    await otherPage.goto(`/app/chat/${newThread}/workouts`);
+    await otherPage.getByText("Manage coaching access").click();
+    await otherPage.getByRole("button", { name: "End coaching" }).click();
+    expect((await coach.request.get(`/business/training/${newThread}`)).status()).toBe(404);
+
+    await athletePage.goto("/app/nutrition/analyze");
+    await athletePage.getByLabel("Ingredient", { exact: true }).selectOption("dal_tadka");
+    await athletePage.getByLabel("Amount (g)").fill("150");
+    for (let index = 0; index < 2; index++) {
+      await athletePage.getByRole("button", { name: "Add ingredient" }).click();
+    }
+    await expect(athletePage.getByText("Estimated total · 296 kcal", { exact: false })).toBeVisible();
+    await captureDesign(athletePage, "meal-analyzer");
+    await athletePage.getByRole("button", { name: "Log meal" }).click();
+    await expect(athletePage.getByText("Meal logged.")).toBeVisible();
+    expect(db.prepare("SELECT sum(calories) AS calories FROM nutrition_logs WHERE user_id = ? AND source = 'catalog'").get(athlete.id))
+      .toEqual({ calories: 296 });
+    expect((await client.request.get("/forge-demos/push-up.mp4")).headers()["content-type"]).toMatch(/video\/mp4/);
+    await athletePage.goto("/app/exercises?q=Barbell%20Bench%20Press");
+    await athletePage.getByText("Barbell Bench Press", { exact: true }).first().click();
+    const video = athletePage.locator('video[src="/forge-demos/bench-press.mp4"]');
+    await expect(video).toBeVisible();
+    await expect.poll(() => video.evaluate((player: HTMLVideoElement) => player.readyState)).toBeGreaterThan(0);
+    await video.evaluate((player: HTMLVideoElement) => player.play());
+    await expect.poll(() => video.evaluate((player: HTMLVideoElement) => player.currentTime)).toBeGreaterThan(0);
+    await captureDesign(athletePage, "exercise-video");
+
     const ownerLogin = () => owner.request.post("/api/business/auth/login", {
       data: { email: businessOwner.email, password },
     });
@@ -154,6 +209,8 @@ test("human-first flows verify access, coaching, workout planning and gym visits
     await ownerPage.getByLabel("Gym URL").fill("test-gym");
     await ownerPage.getByLabel("Name", { exact: true }).fill("Browser Test Gym");
     await ownerPage.getByLabel("Address").fill("Madhapur, Hyderabad");
+    await ownerPage.getByLabel("Latitude (optional)").fill("17.4484");
+    await ownerPage.getByLabel("Longitude (optional)").fill("78.3915");
     await ownerPage.getByLabel("Ambience").fill("Quiet and beginner-friendly");
     await ownerPage.getByLabel("Day pass price").fill("175");
     await ownerPage.getByLabel("Description").fill("Strength training and cardio equipment.");
@@ -162,6 +219,16 @@ test("human-first flows verify access, coaching, workout planning and gym visits
     await expect(ownerPage.getByText("Listing submitted for review.")).toBeVisible();
     expect((await client.request.get("/gyms/hyderabad/test-gym")).status()).toBe(404);
 
+    const gymId = (db.prepare("SELECT id FROM gym_listings WHERE slug = 'test-gym'").get() as { id: string }).id;
+    await ownerPage.getByText("Upload 3D tour", { exact: true }).click();
+    await ownerPage.getByLabel("GLB model", { exact: false }).setInputFiles({
+      name: "gym.glb", mimeType: "model/gltf-binary", buffer: gymModel(),
+    });
+    await ownerPage.getByLabel("I have permission to publish this model.").check();
+    await ownerPage.getByRole("button", { name: "Upload for review" }).click();
+    await expect(ownerPage.getByText("Tour uploaded for review.")).toBeVisible();
+    expect((await client.request.get(`/api/gyms/${gymId}/tour`)).status()).toBe(404);
+    await athletePage.goto(`/app/chat/${threadId}`);
     await captureDesign(athletePage, "coaching");
     db.prepare("UPDATE coaching_threads SET revoked_at = ? WHERE id = ?").run(Date.now(), threadId);
     expect((await coach.request.get("/api/chat/" + threadId + "?side=coach")).status()).toBe(404);
@@ -193,8 +260,58 @@ test("human-first flows verify access, coaching, workout planning and gym visits
     await ownerPage.getByRole("button", { name: "Add", exact: true }).click();
     await expect(ownerPage.getByText("Visit time added.")).toBeVisible();
 
+    const secondGym = randomUUID();
+    const insertGym = db.prepare(`INSERT INTO gym_listings
+      (id, owner_id, city, slug, name, address, ambience, description, price_paise, staff, updated_at, verified_at)
+      VALUES (?, ?, 'hyderabad', ?, ?, 'Hyderabad', 'Quiet', 'Test fixture', 1000, 'Test', ?, ?)`);
+    insertGym.run(secondGym, businessOwner.id, "second-gym", "Browser Second Gym", Date.now(), Date.now());
+    const queuePromo = db.prepare("INSERT INTO gym_promotions (id, gym_id, amount_paise, mode, created_at, paid_at, expires_at) VALUES (?, ?, ?, ?, ?, ?, ?)");
+    for (const [gym, amount, mode, expires] of [
+      [gymId, 20000, "live", Date.now() + 60_000], [secondGym, 10000, "live", Date.now() + 60_000],
+      [secondGym, 90000, "test", Date.now() + 60_000], [secondGym, 80000, "live", Date.now() - 60_000],
+    ] as const) {
+      queuePromo.run(randomUUID(), gym, amount, mode, Date.now(), Date.now(), expires);
+    }
+    await ownerPage.getByRole("link", { name: "Promote listing" }).click();
+    await expect(ownerPage.getByText("Test payments stay out of live rankings.")).toBeVisible();
+    const campaignId = randomUUID();
+    db.prepare("INSERT INTO gym_promotions (id, gym_id, amount_paise, provider_id, mode, created_at) VALUES (?, ?, 99500, 'plink_Fixture', 'test', ?)")
+      .run(campaignId, secondGym, Date.now());
+    const rawEvent = JSON.stringify({ event: "payment_link.paid", payload: { payment_link: { entity: {
+      id: "plink_Fixture", reference_id: campaignId, short_url: "https://rzp.io/fixture",
+      amount: 99500, amount_paid: 99500, currency: "INR", status: "paid",
+    } } } });
+    const webhook = "/api/gyms/promotions/webhook";
+    expect((await client.request.post(webhook, { data: rawEvent })).status()).toBe(401);
+    const sig = createHmac("sha256", process.env.RAZORPAY_WEBHOOK_SECRET!).update(rawEvent).digest("hex");
+    const sendEvent = () => client.request.post(webhook, { data: rawEvent, headers: { "x-razorpay-signature": sig } });
+    expect((await sendEvent()).status()).toBe(204);
+    const payment = db.prepare("SELECT paid_at, expires_at FROM gym_promotions WHERE id = ?");
+    const activated = payment.get(campaignId);
+    expect(activated).toEqual({ paid_at: expect.any(Number), expires_at: expect.any(Number) });
+    expect((await sendEvent()).status()).toBe(204);
+    expect(payment.get(campaignId)).toEqual(activated);
+    await ownerPage.goto("/business/gym");
     await athletePage.goto("/gyms?q=Browser");
-    await athletePage.getByRole("link", { name: /Browser Test Gym/ }).click();
+    const sponsored = athletePage.getByRole("link", { name: /Sponsored/ });
+    await expect(sponsored).toHaveCount(2);
+    expect(await sponsored.first().innerText()).toContain("Browser Test Gym");
+    expect(await sponsored.last().innerText()).toContain("Browser Second Gym");
+    await sponsored.first().click();
+    await athletePage.route("https://www.openstreetmap.org/export/embed.html?**", (route) =>
+      route.fulfill({ status: 200, body: "Map service fixture" }));
+    await athletePage.getByRole("button", { name: "Show map" }).click();
+    await expect(athletePage.locator('iframe[title="Gym location on OpenStreetMap"]')).toHaveAttribute("src", /marker=17\.4484%2C78\.3915/);
+    await athletePage.getByRole("button", { name: "Hide map" }).click();
+    const publishedTour = await client.request.get(`/api/gyms/${gymId}/tour`);
+    expect(publishedTour.ok()).toBeTruthy();
+    expect(await publishedTour.body()).toEqual(gymModel());
+    await athletePage.getByRole("button", { name: "View 3D tour" }).click();
+    await expect(athletePage.getByRole("img", { name: "3D gym model" })).toBeVisible();
+    await expect(athletePage.getByRole("button", { name: "Rotate left" })).toBeVisible({ timeout: 15000 });
+    await athletePage.getByRole("button", { name: "Rotate left" }).click();
+    await captureDesign(athletePage, "gym-tour");
+    await athletePage.getByRole("button", { name: "Close 3D tour" }).click();
     await captureDesign(athletePage, "gym-detail");
     await athletePage.getByRole("button", { name: "Book", exact: true }).click();
     await expect(athletePage.getByText("Visit reserved.")).toBeVisible();
@@ -203,7 +320,6 @@ test("human-first flows verify access, coaching, workout planning and gym visits
     expect(calendarResponse.headers()["content-type"]).toMatch(/^text\/calendar/);
     expect(await calendarResponse.text()).toContain("SUMMARY:Browser Test Gym day pass");
     expect((await stranger.request.get(calendar!)).status()).toBe(404);
-    const otherPage = await stranger.newPage();
     await otherPage.goto("/gyms/hyderabad/test-gym");
     await expect(otherPage.getByText("No visits available.")).toBeVisible();
     await expect(otherPage.getByRole("button", { name: "Book", exact: true })).toHaveCount(0);
@@ -233,6 +349,15 @@ test("human-first flows verify access, coaching, workout planning and gym visits
     const [started] = db.prepare("SELECT name FROM workouts WHERE user_id = ? AND status = 'active'")
       .all(athlete.id);
     expect(started).toEqual({ name: "Leg Day" });
+    await athletePage.goto("/app/train/plan");
+    await athletePage.getByRole("link", { name: "Create workout for a date" }).click();
+    await athletePage.getByLabel("Workout name").fill("My custom day");
+    await athletePage.locator('select[name="exercise-0"]').selectOption("ex-push-up");
+    await athletePage.getByRole("button", { name: "Save workout" }).click();
+    await expect(athletePage.getByText("My custom day", { exact: false }).first()).toBeVisible();
+    await athletePage.goto("/gyms?q=Browser&tour=yes&max=180");
+    await expect(athletePage.getByRole("link", { name: /Browser Test Gym/ }).first()).toBeVisible();
+    await expect(athletePage.getByRole("link", { name: /Browser Second Gym/ })).toHaveCount(0);
 
   } finally {
     db.close();

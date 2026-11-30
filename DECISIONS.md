@@ -75,3 +75,29 @@ overridden at deployment scope. Hosted guest sessions did not survive
 routing with this storage. Durable preview storage must be provisioned
 separately. The app-specific Vercel config uses the committed npm lockfile
 because the inferred pnpm installer failed in the hosted build.
+
+## ADR-012 — Complete the five named feature paths
+
+- Meal analysis asks the user to choose ingredients and quantities, calculates
+  nutrients from the existing food catalog, and requires an explicit save.
+  Cal AI and photo recognition conflict with the adopted no-AI architecture.
+- Four original illustrated technique clips ship with the first library
+  expansion. Each is an opt-in video with its own source diagram.
+- The gym directory reserves three labeled sponsored positions on its first
+  page of relevant results. Only unexpired live payments count. Organic
+  results remain available independently of paid placement. The owner uses
+  a 30-day, one-off Razorpay Payment Link. Signed webhooks or a server-side
+  check activate the campaign once. Live keys and a live delivery test are
+  prerequisites for collecting payments.
+- 3D mode currently accepts self-contained, untextured GLB 2.0 files up to
+  700 KiB. Owner upload returns the listing to staff review. A failed viewer
+  leaves the booking and listing usable. Larger and textured assets need a
+  separate storage pipeline. [Khronos GLB specification](https://registry.khronos.org/glTF/specs/2.0/glTF-2.0.html)
+- An invitation is accepted inside the client's own account. The trainer
+  can assign dated exercise prescriptions per client. The client can start
+  a prescription, copy it into the workout calendar or end the relationship.
+  Calendar copies remain the client's own workout data.
+
+- A verified gym with an owner-supplied pin can show its location on demand
+  using the OpenStreetMap embed. Directions remain accessible as a link.
+  [OpenStreetMap attribution and licensing](https://www.openstreetmap.org/copyright)
