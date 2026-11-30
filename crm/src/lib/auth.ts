@@ -32,7 +32,13 @@ export function verifyPassword(password: string, stored: string | null | undefin
 }
 
 export function hashSessionToken(token: string): string {
-  const secret = process.env.AUTH_SECRET?.trim() || "forge-crm-dev-secret-change-in-production-32bytes";
+  const secret = process.env.AUTH_SECRET?.trim();
+  if (!secret) {
+    if (process.env.NODE_ENV === "production") {
+      throw new Error("FATAL: AUTH_SECRET is required in production.");
+    }
+    return crypto.createHmac("sha256", "forge-crm-local-dev-only").update(token).digest("hex");
+  }
   return crypto.createHmac("sha256", secret).update(token).digest("hex");
 }
 

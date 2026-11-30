@@ -25,6 +25,18 @@
     "paths": {
       "@/*": [
         "./src/*"
+      ],
+      "@forge/auth/*": [
+        "../packages/auth/src/*"
+      ],
+      "@forge/db/*": [
+        "../packages/db/src/*"
+      ],
+      "@forge/ui/*": [
+        "../packages/ui/src/*"
+      ],
+      "@forge/config/*": [
+        "../packages/config/src/*"
       ]
     }
   },

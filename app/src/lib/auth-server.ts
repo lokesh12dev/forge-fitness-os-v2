@@ -10,15 +10,18 @@ import { DEFAULT_PLAN_STATE } from "@/lib/plan-store";
 function resolveAuthSecret(): string {
   const secret = process.env.BETTER_AUTH_SECRET?.trim() || process.env.AUTH_SECRET?.trim();
   if (secret && secret.length >= 16) return secret;
-  // Stable fallback used when BETTER_AUTH_SECRET is not set.
-  // Uses VERCEL_PROJECT_PRODUCTION_URL which is constant across all lambdas
-  // for a given project (unlike VERCEL_URL which is per-deployment).
-  // Add BETTER_AUTH_SECRET in Vercel env vars for production security.
+  if (
+    process.env.NODE_ENV === "production" &&
+    process.env.NEXT_PHASE !== "phase-production-build" &&
+    process.env.ALLOW_SANDBOX_IN_PROD !== "true"
+  ) {
+    throw new Error("FATAL: BETTER_AUTH_SECRET (>=16 chars) must be set in production.");
+  }
   const stable =
     process.env.VERCEL_PROJECT_PRODUCTION_URL ||
     process.env.NEXT_PUBLIC_APP_URL ||
-    "forge-fitness-os-v2-ql89.vercel.app";
-  return createHash("sha256").update(`forge-auth-stable:${stable}`).digest("hex");
+    "localhost-dev";
+  return createHash("sha256").update(`forge-auth-dev:${stable}`).digest("hex");
 }
 
 function resolveTrustedOrigins(): string[] {
