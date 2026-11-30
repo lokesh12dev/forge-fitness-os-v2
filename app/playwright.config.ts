@@ -1,7 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
 const port = process.env.FORGE_E2E_PORT ?? "3100";
-const origin = `http://127.0.0.1:${port}`;
+const external = process.env.FORGE_PLAYWRIGHT_URL;
+const origin = external ? new URL(external).origin : `http://127.0.0.1:${port}`;
 
 export default defineConfig({
   testDir: "./tests",
@@ -9,9 +10,10 @@ export default defineConfig({
   retries: 0,
   use: {
     baseURL: origin,
-    trace: "retain-on-failure",
+    trace: external ? "off" : "retain-on-failure",
+    storageState: process.env.FORGE_PLAYWRIGHT_STORAGE_STATE,
   },
-  webServer: {
+  webServer: external ? undefined : {
     command: `npx next start -p ${port} -H 127.0.0.1`,
     url: origin + "/design-system",
     env: {

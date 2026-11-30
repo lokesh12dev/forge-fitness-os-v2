@@ -85,7 +85,7 @@ test.describe("v4 marketplace", () => {
     await page.getByRole("link", { name: "Previous", exact: true }).click();
     await expect(page).toHaveURL(/page=1/);
     await page.getByText("Filters", { exact: true }).click();
-    await page.getByLabel("Locality", { exact: true }).selectOption("Sholinganallur");
+    await page.getByRole("combobox", { name: "Locality", exact: true }).selectOption("Sholinganallur");
     await page.getByLabel("Name or locality", { exact: true }).fill("Pink");
     await page.getByRole("button", { name: "Search" }).click();
     await expect(page.getByRole("status")).toHaveText("1 result");
@@ -154,7 +154,7 @@ test.describe("v4 marketplace", () => {
     await page.getByRole("button", { name: "Photos", exact: true }).click();
     await expect(page.locator("canvas")).toHaveCount(0);
 
-    const noWebgl = await browser.newContext();
+    const noWebgl = await browser.newContext({ storageState: await page.context().storageState() });
     try {
       await noWebgl.addInitScript(() => {
         const original = HTMLCanvasElement.prototype.getContext;
