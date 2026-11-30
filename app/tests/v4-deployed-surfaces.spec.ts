@@ -12,7 +12,7 @@ for (const width of [390,1440]) for (const colorScheme of ["light","dark"] as co
     await page.goto("/login");
     await expect(page.getByRole("heading", { name: "Sign in", exact: true })).toBeVisible();
     for (const [title, name, path] of [["Sign in","client-login","/login"],["Business sign in","business-login","/business/login"]]) {
-      expect(new URL(page.url()).pathname).toBe(path);
+      await expect(page).toHaveURL((url) => url.pathname === path);
       await expect(page.getByRole("heading", { name: title, exact: true })).toBeVisible();
       await expect(page.getByLabel("Email", { exact: true })).toBeVisible();
       await expect(page.getByLabel("Password", { exact: true })).toBeVisible();
@@ -30,12 +30,22 @@ for (const width of [390,1440]) for (const colorScheme of ["light","dark"] as co
   });
 }
 
-test("the directory illustration loads its owned small image when the large image fails", async ({ page }) => {
-  await page.setViewportSize({ width: 1440, height: 900 });
-  await page.route("**/directory-art/historical-900.webp", (route) => route.abort("failed"));
-  await page.goto("/gyms/chennai/fitness-one-historic");
-  const image = page.getByRole("img", { name: "Historic listing illustration" });
-  await expect(image).toBeVisible();
-  await expect.poll(() => image.evaluate((element: HTMLImageElement) => [element.naturalWidth, new URL(element.currentSrc).pathname]))
-    .toEqual([360,"/directory-art/historical-360.webp"]);
+test.describe("responsive image recovery", () => {
+  test.use({ deviceScaleFactor: 2 });
+  test("the directory illustration loads its owned small image when the large image fails", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    let blocked = false;
+    await page.route("**/directory-art/historical-900.webp", (route) => {
+      blocked = true;
+      return route.abort("failed");
+    });
+    await page.goto("/gyms/chennai/fitness-one-historic");
+    const image = page.getByRole("img", { name: "Historic listing illustration" });
+    await expect(image).toBeVisible();
+    await expect.poll(() => image.evaluate((element: HTMLImageElement) => ({
+      loaded: element.complete && element.naturalWidth > 0,
+      image: new URL(element.currentSrc).pathname,
+    }))).toEqual({ loaded: true, image: "/directory-art/historical-360.webp" });
+    expect(blocked).toBe(true);
+  });
 });
